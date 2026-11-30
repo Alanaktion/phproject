@@ -20,7 +20,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          curl -o composer.phar -L https://getcomposer.org/composer-stable.phar
+          curl --compressed -o composer.phar -L https://getcomposer.org/composer-stable.phar
           php composer.phar install --no-ansi --no-interaction --no-dev
 
       - name: Clean up project
