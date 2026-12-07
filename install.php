@@ -118,8 +118,7 @@ if (
         $user->name = "Admin";
         $user->username = $post["user-username"] ?: "admin";
         $user->email = $post["user-email"];
-        $user->salt = $security->salt();
-        $user->password = $security->hash($post["user-password"] ?: "admin", $user->salt);
+        ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($post["user-password"] ?: "admin");
         $user->api_key = $security->salt_sha1();
         $user->save();
 

@@ -87,6 +87,12 @@ class Index extends \Controller
         // Verify password
         $security = \Helper\Security::instance();
         if ($user->id && $security->verifyPassword($f3->get("POST.password"), $user->password, $user->salt ?: "")) {
+            // Upgrade legacy SHA1 hashes now that we have the plaintext
+            if ($user->salt && $user->salt !== "bcrypt") {
+                ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($f3->get("POST.password"));
+                $user->save();
+            }
+
             // Create a session and use it
             $session = new \Model\Session($user->id);
             $session->setCurrent();
@@ -258,8 +264,7 @@ class Index extends \Controller
                 // Save new password and redirect to login
                 $security = \Helper\Security::instance();
                 $user->reset_token = null;
-                $user->salt = $security->salt();
-                $user->password = $security->hash($f3->get("POST.password1"), $user->salt);
+                ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($f3->get("POST.password1"));
                 $user->save();
                 $f3->reroute("/login");
                 return;
@@ -291,8 +296,7 @@ class Index extends \Controller
         } else {
             // Save new password and redirect to dashboard
             $security = \Helper\Security::instance();
-            $user->salt = $security->salt();
-            $user->password = $security->hash($f3->get("POST.password1"), $user->salt);
+            ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($f3->get("POST.password1"));
             $user->save();
             $f3->reroute("/");
             return;

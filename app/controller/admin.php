@@ -336,12 +336,11 @@ class Admin extends \Controller
                 }
 
                 // Check if giving user temporary or permanent password
+                ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($f3->get("POST.password"));
+
+                // A null salt marks the password as temporary, forcing a reset on login
                 if ($f3->get("POST.temporary_password")) {
                     $user->salt = null;
-                    $user->password = $security->hash($f3->get("POST.password"), "");
-                } else {
-                    $user->salt = $security->salt();
-                    $user->password = $security->hash($f3->get("POST.password"), $user->salt);
                 }
             }
 

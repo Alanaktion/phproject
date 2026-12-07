@@ -161,12 +161,11 @@ class User extends \Controller
             $security = \Helper\Security::instance();
 
             // Update password
-            if ($security->verifyPassword($post["old_pass"], $user->password, $user->salt)) {
+            if ($security->verifyPassword($post["old_pass"], $user->password, $user->salt ?: "")) {
                 $min = $f3->get("security.min_pass_len");
                 if (strlen($post["new_pass"]) >= $min) {
                     if ($post["new_pass"] === $post["new_pass_confirm"]) {
-                        $user->salt = $security->salt();
-                        $user->password = $security->hash($post["new_pass"], $user->salt);
+                        ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($post["new_pass"]);
                         $f3->set("success", "Password updated successfully.");
                     } else {
                         $f3->set("error", "New passwords do not match");

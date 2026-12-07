@@ -37,7 +37,8 @@ class Security extends \Prefab
      */
     public function verifyPassword(string $password, string $hash, string $salt): bool
     {
-        if ($salt === "bcrypt") {
+        // Temporary passwords are bcrypt hashes with no salt marker
+        if ($salt === "bcrypt" || str_starts_with($hash, '$2y$')) {
             return password_verify($password, $hash);
         }
 
@@ -90,12 +91,15 @@ class Security extends \Prefab
             $version = $result[0]["version"];
         }
 
-        // Check available versions
+        // Check available versions, ignoring engine-specific and bundle files
         $db_files = scandir("db");
         foreach ($db_files as $file) {
-            $file = substr($file, 0, -4);
-            if (version_compare($file, $version) > 0) {
-                return $file;
+            if (!preg_match('/^(\d+\.\d+\.\d+)\.sql$/', $file, $matches)) {
+                continue;
+            }
+
+            if (version_compare($matches[1], $version) > 0) {
+                return $matches[1];
             }
         }
 
@@ -108,8 +112,13 @@ class Security extends \Prefab
     public function updateDatabase(string $version): void
     {
         $f3 = \Base::instance();
-        if (file_exists("db/{$version}.sql")) {
-            $update_db = file_get_contents("db/{$version}.sql");
+        $file = "db/{$version}.sql";
+        if ($f3->get("db.engine") == "sqlite" && file_exists("db/{$version}.sqlite.sql")) {
+            $file = "db/{$version}.sqlite.sql";
+        }
+
+        if (file_exists($file)) {
+            $update_db = file_get_contents($file);
             $db = $f3->get("db.instance");
             foreach (explode(";", $update_db) as $stmt) {
                 $db->exec($stmt);

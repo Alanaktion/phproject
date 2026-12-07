@@ -491,6 +491,100 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testDatabaseUpdateUsesEngineSpecificMigration(): void
+    {
+        $f3 = \Base::instance();
+        $original = [$f3->get('version'), $f3->get('db.engine'), $f3->get('db.instance')];
+        $dbFile = tempnam(sys_get_temp_dir(), 'phproject-migrate');
+
+        try {
+            // Engine-specific and bundle files are not treated as versions
+            $f3->set('version', '21.03.18');
+            $this->assertSame('26.12.07', \Helper\Security::instance()->checkDatabaseVersion());
+
+            $db = new \Helper\SQL('sqlite:' . $dbFile);
+            $db->exec("CREATE TABLE config (attribute TEXT, value TEXT)");
+            $db->exec("INSERT INTO config (attribute, value) VALUES ('version', '21.03.18')");
+            $f3->set('db.engine', 'sqlite');
+            $f3->set('db.instance', $db);
+            \Helper\Security::instance()->updateDatabase('26.12.07');
+
+            $this->assertSame('26.12.07', $db->exec("SELECT value FROM config WHERE attribute = 'version'")[0]['value']);
+        } finally {
+            [$version, $engine, $instance] = $original;
+            $f3->set('version', $version);
+            $f3->set('db.engine', $engine);
+            $f3->set('db.instance', $instance);
+            $f3->clear('success');
+            @unlink($dbFile);
+        }
+    }
+
+    public function testPasswordsAreStoredWithBcrypt(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $security = \Helper\Security::instance();
+        $admin = $this->createUser('bcryptadmin', \Model\User::RANK_ADMIN);
+        $user = $this->createUser('bcryptuser', \Model\User::RANK_USER);
+        $reload = function (\Model\User $u): \Model\User {
+            $fresh = new \Model\User();
+            $fresh->load($u->id);
+            return $fresh;
+        };
+
+        try {
+            // Legacy SHA1 hashes are upgraded on login
+            $f3->clear('user');
+            $this->mock('POST /login', [
+                'csrf-token' => $this->csrfToken(),
+                'username' => $user->username,
+                'password' => 'original-password',
+            ]);
+            $check = $reload($user);
+            $this->assertSame('bcrypt', $check->salt);
+            $this->assertTrue($security->verifyPassword('original-password', $check->password, $check->salt));
+
+            // Profile password change
+            $this->setLoggedInUser($check);
+            $this->mock('POST /user', [
+                'csrf-token' => $this->csrfToken(),
+                'old_pass' => 'original-password',
+                'new_pass' => 'changed-password',
+                'new_pass_confirm' => 'changed-password',
+            ]);
+            $check = $reload($user);
+            $this->assertSame('bcrypt', $check->salt);
+            $this->assertTrue($security->verifyPassword('changed-password', $check->password, $check->salt));
+
+            // Admin temporary password keeps a null salt but is bcrypt hashed
+            $this->setLoggedInUser($admin);
+            $this->mock('POST /admin/users/save', [
+                'csrf-token' => $this->csrfToken(),
+                'user_id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'name' => $user->name,
+                'task_color' => '336699',
+                'rank' => \Model\User::RANK_USER,
+                'password' => 'temporary-password',
+                'password_confirm' => 'temporary-password',
+                'temporary_password' => 1,
+            ]);
+            $check = $reload($user);
+            $this->assertNull($check->salt);
+            $this->assertStringStartsWith('$2y$', $check->password);
+            $this->assertTrue($security->verifyPassword('temporary-password', $check->password, ''));
+        } finally {
+            $f3->get('db.instance')->exec('DELETE FROM session WHERE user_id IN (?, ?)', [$user->id, $admin->id]);
+            $user->erase();
+            $admin->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {
