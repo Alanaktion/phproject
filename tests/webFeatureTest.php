@@ -585,6 +585,35 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testParentSearchExcludesDeletedIssues(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->createUser('parentsearch', \Model\User::RANK_USER);
+        $name = 'Parent search ' . uniqid();
+        $create = fn (string $suffix): \Model\Issue => \Model\Issue::create([
+            'type_id' => 1, 'status' => 1, 'priority' => 0, 'description' => '',
+            'name' => $name . $suffix, 'author_id' => $user->id, 'owner_id' => $user->id,
+        ], false);
+        $active = $create(' active');
+        $deleted = $create(' deleted');
+        $deleted->delete(false);
+
+        try {
+            $this->setLoggedInUser($user);
+            $output = json_decode((string) $this->mock('GET /issues/parent_ajax?q=' . rawurlencode($name) . ' [ajax]'), true);
+            $ids = array_column($output['results'] ?? [], 'id');
+            $this->assertContains((int) $active->id, array_map('intval', $ids));
+            $this->assertNotContains((int) $deleted->id, array_map('intval', $ids));
+        } finally {
+            $active->erase();
+            $deleted->erase();
+            $user->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {

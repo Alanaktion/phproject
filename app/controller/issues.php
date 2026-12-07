@@ -1544,15 +1544,16 @@ class Issues extends \Controller
     {
         if (!$f3->get("AJAX")) {
             $f3->error(400);
+            return;
         }
 
         $user = $f3->get("user_obj");
-        $searchFilter = "";
+        $searchFilter = "deleted_date IS NULL AND ";
         if ($user->role != 'admin' && $f3->get('security.restrict_access')) {
             // Determine the search string if user is not admin
             $helper = \Helper\Dashboard::instance();
             $groupString = implode(",", array_merge($helper->getGroupIds(), [$user->id]));
-            $searchFilter = "(owner_id IN (" . $groupString . ")) AND ";
+            $searchFilter .= "(owner_id IN (" . $groupString . ")) AND ";
         }
 
         $term = trim((string) $f3->get('GET.q'));

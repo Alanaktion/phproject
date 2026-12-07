@@ -1,6 +1,6 @@
 <?php
 
-define('PHPROJECT_VERSION', '1.8.9');
+define('PHPROJECT_VERSION', '1.8.10');
 
 // Initialize core
 require_once "vendor/autoload.php";
