@@ -8,7 +8,7 @@ RewriteEngine On
 # RewriteBase /
 
 RewriteRule ^app\/(controller|dict|helper|model|view) - [R=404]
-RewriteRule ^(tmp|log)\/|\.ini$ - [R=404]
+RewriteRule ^(tmp|log|uploads|db|cron|vendor|\.git)\/|\.(ini|sqlite|sqlite3|db|sql|log)$ - [R=404]
 
 RewriteCond %{REQUEST_FILENAME} !-l
 RewriteCond %{REQUEST_FILENAME} !-f
