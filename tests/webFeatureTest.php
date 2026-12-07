@@ -405,6 +405,39 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testSearchByIdRespectsAccessAndDeletion(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $owner = $this->createUser('searchowner', \Model\User::RANK_USER);
+        $other = $this->createUser('searchother', \Model\User::RANK_USER);
+        $create = fn (string $name): \Model\Issue => \Model\Issue::create([
+            'type_id' => 1, 'status' => 1, 'priority' => 0, 'description' => '',
+            'name' => $name, 'author_id' => $owner->id, 'owner_id' => $owner->id,
+        ], false);
+        $restricted = $create('Search restricted ' . uniqid());
+        $deleted = $create('Search deleted ' . uniqid());
+        $deleted->delete(false);
+
+        try {
+            $this->setLoggedInUser($other);
+            \Registry::clear(\Helper\Dashboard::class);
+            $this->assertStringNotContainsString($restricted->name, (string) $this->mock('GET /search?q=' . $restricted->id));
+
+            $this->setLoggedInUser($owner);
+            \Registry::clear(\Helper\Dashboard::class);
+            $this->assertStringContainsString($restricted->name, (string) $this->mock('GET /search?q=' . $restricted->id));
+            $this->assertStringNotContainsString($deleted->name, (string) $this->mock('GET /search?q=' . $deleted->id));
+        } finally {
+            $restricted->erase();
+            $deleted->erase();
+            $owner->erase();
+            $other->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {

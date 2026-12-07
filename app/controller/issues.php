@@ -1322,14 +1322,14 @@ class Issues extends \Controller
             $return[] = "%{$w}%";
         }
 
+        $where = "(" . implode(" AND ", $keywordParts) . ")";
         if (is_numeric($q)) {
-            $where = "id = ? OR ";
+            $where = "(id = ? OR {$where})";
             array_unshift($return, $q);
-        } else {
-            $where = "";
         }
 
-        $where .= "(" . implode(" AND ", $keywordParts) . ") AND deleted_date IS NULL";
+        // Callers append further AND conditions, so the OR above must stay grouped
+        $where .= " AND deleted_date IS NULL";
 
         // Add WHERE string to return array
         array_unshift($return, $where);
