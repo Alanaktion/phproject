@@ -296,6 +296,35 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testAvatarUploadIgnoresClientExtension(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->createUser('avatarext', \Model\User::RANK_CLIENT);
+        $tmp = tempnam(sys_get_temp_dir(), 'avatar');
+        file_put_contents($tmp, "GIF89a\x01\x00\x01\x00\x00\x00\x00;<?php echo 1;");
+
+        try {
+            $this->setLoggedInUser($user);
+            $_FILES = ['avatar' => [
+                'name' => 'shell.php',
+                'type' => 'image/gif',
+                'tmp_name' => $tmp,
+                'error' => 0,
+                'size' => filesize($tmp),
+            ]];
+            $this->mock('POST /user/avatar', ['csrf-token' => $this->csrfToken()]);
+
+            $this->assertStringEndsWith('.gif', (string) \Base::instance()->get('avatar_filename'));
+        } finally {
+            $_FILES = [];
+            @unlink($tmp);
+            $user->erase();
+        }
+    }
+
     public function testIssueUpdatesIgnoreProtectedFields(): void
     {
         if (!$this->configured) {

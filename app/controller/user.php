@@ -254,18 +254,16 @@ class User extends \Controller
         $overwrite = true;
         $slug = true;
 
-        // Make a good name
-        $parts = pathinfo((string) $_FILES['avatar']['name']);
-        $_FILES['avatar']['name'] = $user->id . "-" . substr(uniqid(), 0, 4)  . "." . $parts["extension"];
-        $f3->set("avatar_filename", $_FILES['avatar']['name']);
-
-        // Verify file is an image
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $allowedTypes = ['image/jpeg', 'image/gif', 'image/png', 'image/bmp'];
-        if (!in_array(finfo_file($finfo, $_FILES['avatar']['tmp_name']), $allowedTypes)) {
+        // Verify file is an image, deriving the extension from its contents rather than the client's filename
+        $allowedTypes = ['image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/png' => 'png', 'image/bmp' => 'bmp'];
+        $type = finfo_file(finfo_open(FILEINFO_MIME_TYPE), $_FILES['avatar']['tmp_name']);
+        if (!isset($allowedTypes[$type])) {
             $f3->error(415);
             return;
         }
+
+        $_FILES['avatar']['name'] = $user->id . "-" . substr(uniqid(), 0, 4) . "." . $allowedTypes[$type];
+        $f3->set("avatar_filename", $_FILES['avatar']['name']);
 
         $web->receive(
             function (array $file) use ($f3, $user): bool {
