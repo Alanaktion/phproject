@@ -46,8 +46,11 @@ abstract class Api extends \Controller
 
         $user = new \Model\User();
 
-        // Use the logged in user if there is one
-        $key = $f3->get("user.api_key") ?: false;
+        // Optionally use the logged in user, which skips CSRF protection on API writes
+        $key = false;
+        if ($f3->get("security.api_session_auth")) {
+            $key = $f3->get("user.api_key") ?: false;
+        }
 
         // Check all supported key methods
         if (!empty($_GET["key"])) {

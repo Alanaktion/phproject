@@ -585,6 +585,35 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testApiSessionFallbackIsOptIn(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $original = $f3->get('security.api_session_auth');
+        $user = $this->createUser('apisession', \Model\User::RANK_USER);
+        $user->api_key = \Helper\Security::instance()->salt_sha1();
+        $user->save();
+
+        try {
+            $this->setLoggedInUser($user);
+
+            $f3->set('security.api_session_auth', 0);
+            $output = json_decode((string) $this->mock('GET /user/me.json'), true);
+            $this->assertSame(401, $output['status'] ?? null);
+
+            $this->setLoggedInUser($user);
+            $f3->set('security.api_session_auth', 1);
+            $output = json_decode((string) $this->mock('GET /user/me.json'), true);
+            $this->assertSame($user->username, $output['username'] ?? null);
+        } finally {
+            $f3->set('security.api_session_auth', $original);
+            $user->erase();
+        }
+    }
+
     public function testParentSearchExcludesDeletedIssues(): void
     {
         if (!$this->configured) {

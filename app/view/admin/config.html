@@ -211,6 +211,17 @@
                             {{ @dict.restrict_access_detail }}
                         </span>
                     </div>
+                    <div class="form-group">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" name="security-api_session_auth" value="1" {{ !empty(@security.api_session_auth) ? 'checked' : '' }} aria-describedby="apiSessionAuthHelp">
+                                {{ @dict.api_session_auth }}
+                            </label>
+                        </div>
+                        <span id="apiSessionAuthHelp" class="help-block">
+                            {{ @dict.api_session_auth_detail }}
+                        </span>
+                    </div>
 
                     <h3>{{ @dict.general }}</h3>
                     <div class="form-group">
