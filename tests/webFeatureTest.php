@@ -325,6 +325,50 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testParentIssueNameIsEscaped(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->createUser('parentxss', \Model\User::RANK_USER);
+        $payload = '<img src=x onerror=alert(1)>';
+        $parent = \Model\Issue::create([
+            'type_id' => 1, 'status' => 1, 'priority' => 0, 'description' => '',
+            'name' => $payload, 'author_id' => $user->id,
+        ], false);
+        $f3 = \Base::instance();
+        $f3->set('issue_types', (new \Model\Issue\Type())->find());
+        $f3->set('issue_type.project', (new \Model\Issue\Type())->findone(['role = ?', 'project'])->id);
+        $sprint = new \Model\Sprint();
+        $sprint->name = 'XSS sprint';
+        $sprint->start_date = date('Y-m-d', strtotime('-1 day'));
+        $sprint->end_date = date('Y-m-d', strtotime('+1 day'));
+        $sprint->save();
+        $child = \Model\Issue::create([
+            'type_id' => $f3->get('issue_type.project'), 'status' => 1, 'priority' => 0, 'description' => '',
+            'name' => 'Child task', 'author_id' => $user->id, 'owner_id' => $user->id, 'parent_id' => $parent->id,
+            'sprint_id' => $sprint->id,
+        ], false);
+
+        try {
+            $this->setLoggedInUser($user);
+            \Registry::clear(\Helper\Dashboard::class);
+            $newPage = (string) $this->mock('GET /issues/new/1/' . $parent->id);
+            $dashboard = (string) $this->mock('GET /user/dashboard');
+
+            $this->assertStringContainsString(htmlspecialchars($payload), $newPage);
+            $this->assertStringNotContainsString($payload, $newPage);
+            $this->assertStringContainsString('Child task', $dashboard);
+            $this->assertStringNotContainsString($payload, $dashboard);
+        } finally {
+            $child->erase();
+            $parent->erase();
+            $user->erase();
+            $sprint->erase();
+        }
+    }
+
     public function testIssueUpdatesIgnoreProtectedFields(): void
     {
         if (!$this->configured) {

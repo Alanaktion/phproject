@@ -9,7 +9,7 @@
             </check>
             <check if="{{ @item.repeat_cycle }}">
                 <p class="pull-right badge-sibling hidden-xs group has-tooltip" title="{{ @dict.cols.repeat_cycle }}">
-                    <span class="fa fa-repeat"></span>&ensp;{{ @dict[@item.repeat_cycle] ?: @item.repeat_cycle }}
+                    <span class="fa fa-repeat"></span>&ensp;{{ isset(@dict[@item.repeat_cycle]) ? @dict[@item.repeat_cycle] : @item.repeat_cycle | esc }}
                 </p>
             </check>
             <p class="list-group-item-heading">
@@ -33,7 +33,7 @@
                 <p class="list-group-item-text text-muted">
                     <span class="has-tooltip" title="{{ @dict.sprint }} #{{ @item.sprint_id }}: {{ @sprint_date_range }}">{{ @item.sprint_name | esc }}</span>
                     <check if="{{ @item.type_id == @issue_type.project && @item.parent_id }}">
-                        &mdash; <span class="has-tooltip" title="{{ @dict.parent_project}}">{{ @dict.under_n, '#' . @item.parent_id . ' - ' . @@item.parent_name | format }}</span>
+                        &mdash; <span class="has-tooltip" title="{{ @dict.parent_project}}">{{ @dict.under_n, '#' . @item.parent_id . ' - ' . @this->esc(@@item.parent_name) | format }}</span>
                     </check>
                 </p>
             </check>

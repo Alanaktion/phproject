@@ -10,7 +10,7 @@
         <true>
             <h3>{{ @dict.new_n, isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) | format }}</h3>
             <check if="{{ !empty(@parent) }}">
-                <h6>{{ @dict.under_n, @parent.name | format }}</h6>
+                <h6>{{ @dict.under_n, @this->esc(@parent.name) | format }}</h6>
             </check>
         </true>
         <false>

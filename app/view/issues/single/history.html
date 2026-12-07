@@ -10,7 +10,7 @@
                         <a href="{{ @BASE }}/user/{{ @update.user_username }}">{{ @update.user_name | esc }}</a>
                     </true>
                     <false>
-                        {{ @update.user_name }}
+                        {{ @update.user_name | esc }}
                     </false>
                 </check>
                 on <span title="{{ date('Y-m-d H:i:s', @this->utc2local(@update.created_date)) }}">{{ date("D, M j, Y \\a\\t g:ia", $this->utc2local(@update.created_date)) }}</span>
