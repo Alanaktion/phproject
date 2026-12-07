@@ -59,7 +59,7 @@
                                                         <table width="100%">
                                                             <tr>
                                                                 <td>
-                                                                    <a href="{{ @site.url }}user/{{ @comment.user_username }}" style="font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; line-height: 1.5;font-size: 16px; font-weight: bold; color: #15bc9c; text-decoration: none;">
+                                                                    <a href="{{ @site.url }}user/{{ @comment.user_username | esc }}" style="font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; line-height: 1.5;font-size: 16px; font-weight: bold; color: #15bc9c; text-decoration: none;">
                                                                         {{ @comment.user_name | esc }}
                                                                     </a>
                                                                 </td>

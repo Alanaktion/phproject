@@ -10,7 +10,7 @@
     <td>{{ @item.parent_id ?: '' }}</td>
     <check if="{{ @item.author_username }}">
         <true>
-            <td><a href="{{ @BASE }}/user/{{ @item.author_username }}" rel="author">{{ @item.author_name | esc }}</a></td>
+            <td><a href="{{ @BASE }}/user/{{ @item.author_username | esc }}" rel="author">{{ @item.author_name | esc }}</a></td>
         </true>
         <false>
             <td>{{ @item.author_name | esc }}</td>
@@ -18,7 +18,7 @@
     </check>
     <check if="{{ @item.owner_username }}">
         <true>
-            <td><a href="{{ @BASE }}/user/{{ @item.owner_username }}">{{ @item.owner_name | esc }}</a></td>
+            <td><a href="{{ @BASE }}/user/{{ @item.owner_username | esc }}">{{ @item.owner_name | esc }}</a></td>
         </true>
         <false>
             <td>{{ @item.owner_name | esc }}</td>

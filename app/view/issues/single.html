@@ -113,13 +113,13 @@
                 <p class="pull-left">
                     <check if="{{ @author.username }}">
                         <true>
-                            <a href="{{ @BASE }}/user/{{ @author.username }}">{{ @author.name | esc }}</a>
+                            <a href="{{ @BASE }}/user/{{ @author.username | esc }}">{{ @author.name | esc }}</a>
                         </true>
                         <false>
                             {{ @author.name | esc }}
                         </false>
                     </check>
-                    <br><em>{{ @author.email ?: @author.username }}</em>
+                    <br><em>{{ @author.email ?: @author.username | esc }}</em>
                 </p>
             </div>
 
@@ -130,13 +130,13 @@
                     <p class="pull-left">
                         <check if="{{ @owner.username }}">
                             <true>
-                                <a href="{{ @BASE }}/user/{{ @owner.username }}">{{ @owner.name | esc }}</a>
+                                <a href="{{ @BASE }}/user/{{ @owner.username | esc }}">{{ @owner.name | esc }}</a>
                             </true>
                             <false>
                                 {{ @owner.name | esc }}
                             </false>
                         </check>
-                        <br><em>{{ @owner.email ?: @owner.username }}</em>
+                        <br><em>{{ @owner.email ?: @owner.username | esc }}</em>
                     </p>
                 </div>
             </check>

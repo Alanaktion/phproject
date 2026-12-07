@@ -3,8 +3,8 @@
 <head>
     <include href="blocks/head.html" />
     <check if="{{ @user.api_key }}">
-        <link rel="alternate" type="application/atom+xml" title="{{ @dict.assigned_issues }}" href="{{ @site.url }}atom.xml?type=assigned&amp;user={{ @this_user.username }}&amp;key={{ @user.api_key }}" />
-        <link rel="alternate" type="application/atom+xml" title="{{ @dict.created_issues }}" href="{{ @site.url }}atom.xml?type=created&amp;user={{ @this_user.username }}&amp;key={{ @user.api_key }}" />
+        <link rel="alternate" type="application/atom+xml" title="{{ @dict.assigned_issues }}" href="{{ @site.url }}atom.xml?type=assigned&amp;user={{ @this_user.username | esc }}&amp;key={{ @user.api_key }}" />
+        <link rel="alternate" type="application/atom+xml" title="{{ @dict.created_issues }}" href="{{ @site.url }}atom.xml?type=created&amp;user={{ @this_user.username | esc }}&amp;key={{ @user.api_key }}" />
     </check>
 </head>
 <body>
@@ -23,7 +23,7 @@
                             &ensp;<small class="label label-danger">{{ @dict.deleted }}</small>
                         </check>
                     </h3>
-                    <p>{{ @dict.username }}: {{ @this_user.username }}</p>
+                    <p>{{ @dict.username }}: {{ @this_user.username | esc }}</p>
                     <check if="{{ @this_user.role != 'group' }}">
                         <p>{{ @dict.email }}: {{ @this_user.email }}</p>
                     </check>
@@ -150,7 +150,7 @@
         $(document).ready(function() {
 
             // Preload issue tree
-            $.get(BASE + '/user/{{ @this_user.username }}/tree', {}, function(data) {
+            $.get(BASE + '/user/' + encodeURIComponent({{ json_encode(@this_user.username) }}) + '/tree', {}, function(data) {
                 $('#user-tree').html(data);
             }).fail(function() {
                 $('#user-tree').empty().append($('<p />').addClass('text-center text-danger').text('{{ @dict.error.404_text }}'));

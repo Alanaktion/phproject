@@ -80,7 +80,7 @@
             <check if="{{ @@imap.hostname }}">
                 <true>
                     <b>{{ @dict.hostname }}:</b> {{ @imap.hostname }}<br>
-                    <b>{{ @dict.username }}:</b> {{ @imap.username }}<br>
+                    <b>{{ @dict.username }}:</b> {{ @imap.username | esc }}<br>
                     <b>{{ @dict.password }}:</b> {{ str_repeat("*", strlen(@imap.password)) }}<br>
                 </true>
                 <false>

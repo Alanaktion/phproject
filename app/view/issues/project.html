@@ -25,7 +25,7 @@
                 <true>
                     <check if="{{ @project.owner_username }}">
                         <true>
-                            <a href="{{ @BASE }}/user/{{ @project.owner_username }}">{{ @project.owner_name | esc }}</a>
+                            <a href="{{ @BASE }}/user/{{ @project.owner_username | esc }}">{{ @project.owner_name | esc }}</a>
                         </true>
                         <false>
                             {{ @project.owner_name | esc }}

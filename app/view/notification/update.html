@@ -58,7 +58,7 @@
                                                         <table width="100%">
                                                             <tr>
                                                                 <td>
-                                                                    <a href="{{ @site.url }}user/{{ @update.user_username }}" style="font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; line-height: 1.5;font-size: 16px; font-weight: bold; color: #15bc9c; text-decoration: none;">
+                                                                    <a href="{{ @site.url }}user/{{ @update.user_username | esc }}" style="font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; line-height: 1.5;font-size: 16px; font-weight: bold; color: #15bc9c; text-decoration: none;">
                                                                         {{ @update.user_name | esc }}
                                                                     </a>
                                                                 </td>

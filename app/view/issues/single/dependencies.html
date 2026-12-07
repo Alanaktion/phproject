@@ -40,8 +40,8 @@
                         <td><a href="{{ @BASE }}/issues/{{ @item.id }}">{{ @item.id }}</a></td>
                         <td><a href="{{ @BASE }}/issues/{{ @item.id }}">{{ @item.name | esc }}</a></td>
                         <td>{{ @item.dependency_type }}</td>
-                        <td><a href="{{ @BASE }}/user/{{ @item.author_username }}">{{ @item.author_name | esc }}</a></td>
-                        <td><a href="{{ @BASE }}/user/{{ @item.owner_username }}">{{ @item.owner_name | esc }}</a></td>
+                        <td><a href="{{ @BASE }}/user/{{ @item.author_username | esc }}">{{ @item.author_name | esc }}</a></td>
+                        <td><a href="{{ @BASE }}/user/{{ @item.owner_username | esc }}">{{ @item.owner_name | esc }}</a></td>
                         <td data-sort-value="{{ @item.start_date ? strtotime(@item.start_date) : 0 }}" title="{{ @item.start_date ? $this->formatDateTime(strtotime(@item.start_date)) : '' }}">{{ @item.start_date ? $this->formatShortDate(strtotime(@item.start_date)) : '' }}</td>
                         <td data-sort-value="{{ @item.due_date ? strtotime(@item.due_date) : 0 }}">{{ !empty(@item.due_date) ? $this->formatShortDate(strtotime(@item.due_date)) : "" }}</td>
                         <td data-sort-value="{{ @item.status }}">{{ @item.status_name }}</td>
@@ -96,8 +96,8 @@
                         <td><a href="{{ @BASE }}/issues/{{ @item.id }}">{{ @item.id }}</a></td>
                         <td><a href="{{ @BASE }}/issues/{{ @item.id }}">{{ @item.name | esc }}</a></td>
                         <td>{{ @item.dependency_type }}</td>
-                        <td><a href="{{ @BASE }}/user/{{ @item.author_username }}">{{ @item.author_name | esc }}</a></td>
-                        <td><a href="{{ @BASE }}/user/{{ @item.owner_username }}">{{ @item.owner_name | esc }}</a></td>
+                        <td><a href="{{ @BASE }}/user/{{ @item.author_username | esc }}">{{ @item.author_name | esc }}</a></td>
+                        <td><a href="{{ @BASE }}/user/{{ @item.owner_username | esc }}">{{ @item.owner_name | esc }}</a></td>
                         <td data-sort-value="{{ @item.start_date ? strtotime(@item.start_date) : 0 }}" title="{{ @item.start_date ? $this->formatDateTime(strtotime(@item.start_date)) : '' }}">{{ @item.start_date ? $this->formatShortDate(strtotime(@item.start_date)) : '' }}</td>
                         <td data-sort-value="{{ @item.due_date ? strtotime(@item.due_date) : 0 }}">{{ !empty(@item.due_date) ? $this->formatShortDate(strtotime(@item.due_date)) : "" }}</td>
                         <td data-sort-value="{{ @item.status }}">{{ @item.status_name }}</td>

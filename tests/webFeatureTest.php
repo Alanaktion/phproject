@@ -325,6 +325,50 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testUsernamesAreValidatedAndEscaped(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $payload = '<img src=x onerror=alert(1)>';
+        $originalRegistration = $f3->get('site.public_registration');
+        $viewer = $this->createUser('userxssviewer', \Model\User::RANK_USER);
+        $existing = $this->createUser('userxss', \Model\User::RANK_USER);
+        $existing->username = 'x"' . $payload;
+        $existing->save();
+
+        try {
+            // Registration rejects usernames outside [0-9a-z]
+            $f3->set('site.public_registration', 1);
+            $f3->clear('user');
+            $f3->clear('user_obj');
+            $this->mock('POST /register', [
+                'csrf-token' => $this->csrfToken(),
+                'register-username' => $payload,
+                'register-email' => 'userxss' . uniqid() . '@example.com',
+                'register-name' => 'XSS',
+                'register-password' => 'password123',
+            ]);
+            $this->assertSame(0, (new \Model\User())->count(['username = ?', $payload]));
+
+            // Existing unsafe usernames are escaped on output
+            $this->setLoggedInUser($viewer);
+            $page = (string) $this->mock('GET /user/' . rawurlencode($existing->username));
+            $this->assertStringContainsString(htmlspecialchars($payload), $page);
+            // The JSON-encoded copy inside a JS string literal is safe
+            $this->assertStringNotContainsString($payload, str_replace(json_encode($existing->username), '', $page));
+        } finally {
+            $f3->set('site.public_registration', $originalRegistration);
+            foreach ((new \Model\User())->find(['username = ?', $payload]) as $registered) {
+                $registered->erase();
+            }
+            $viewer->erase();
+            $existing->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {

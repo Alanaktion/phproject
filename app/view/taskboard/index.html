@@ -162,7 +162,7 @@
                                 <span class="owner">
                                     <check if="{{ @row.project.owner_username }}">
                                         <true>
-                                            <a href="{{ @BASE }}/user/{{ @row.project.owner_username }}" target="_blank">{{ @row.project.owner_name | esc }}</a>
+                                            <a href="{{ @BASE }}/user/{{ @row.project.owner_username | esc }}" target="_blank">{{ @row.project.owner_name | esc }}</a>
                                         </true>
                                         <false>
                                             {{ @row.project.owner_name | esc }}
@@ -230,7 +230,7 @@
                                     <div class="owner" data-id="{{ @task.owner_id }}">
                                         <check if="{{ @task.owner_username }}">
                                             <true>
-                                                <a href="{{ @BASE }}/user/{{ @task.owner_username }}" target="_blank">{{ @task.owner_name | esc }}</a>
+                                                <a href="{{ @BASE }}/user/{{ @task.owner_username | esc }}" target="_blank">{{ @task.owner_name | esc }}</a>
                                             </true>
                                             <false>
                                                 {{ @task.owner_name | esc }}
@@ -297,7 +297,7 @@
                                         </optgroup>
                                         <optgroup label="Users">
                                             <repeat group="{{ @users }}" value="{{ @user }}">
-                                                <option value="{{ @user.id }}" data-color="#{{ @user.task_color }}" data-username="{{ @user.username }}">{{ @user.name | esc }}</option>
+                                                <option value="{{ @user.id }}" data-color="#{{ @user.task_color }}" data-username="{{ @user.username | esc }}">{{ @user.name | esc }}</option>
                                             </repeat>
                                         </optgroup>
                                     </select>

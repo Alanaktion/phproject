@@ -349,11 +349,11 @@ class Admin extends \Controller
                 throw new \Exception("Please enter a name.");
             }
 
-            if (preg_match("/#?[0-9a-f]{3,6}/i", (string) $f3->get("POST.task_color")) === false) {
+            if (!preg_match("/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i", (string) $f3->get("POST.task_color"))) {
                 throw new \Exception("Please enter a valid hex color.");
             }
 
-            if (preg_match("/[0-9a-z_-]+/i", (string) $f3->get("POST.username")) === false) {
+            if (!preg_match("/^[0-9a-z_-]+$/i", (string) $f3->get("POST.username"))) {
                 throw new \Exception("Usernames can only contain letters, numbers, hyphens, and underscores.");
             }
 
