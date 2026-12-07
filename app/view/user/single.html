@@ -25,7 +25,7 @@
                     </h3>
                     <p>{{ @dict.username }}: {{ @this_user.username | esc }}</p>
                     <check if="{{ @this_user.role != 'group' }}">
-                        <p>{{ @dict.email }}: {{ @this_user.email }}</p>
+                        <p>{{ @dict.email }}: {{ @this_user.email | esc }}</p>
                     </check>
                 </div>
             </div>

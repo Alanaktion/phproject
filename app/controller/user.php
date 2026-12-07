@@ -190,7 +190,7 @@ class User extends \Controller
                 $error = "Please enter your name.";
             }
 
-            if (preg_match("/^([\p{L}\.\\-\d]+)@([\p{L}\-\.\d]+)((\.(\p{L})+)+)$/im", $post["email"])) {
+            if (preg_match("/^([\p{L}\.\\-\d]+)@([\p{L}\-\.\d]+)((\.(\p{L})+)+)$/iD", $post["email"])) {
                 $user->email = $post["email"];
             } else {
                 $error = $post["email"] . " is not a valid email address.";

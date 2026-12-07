@@ -148,7 +148,7 @@
     <div class="{{ empty(@fullwidth) ? 'container' : 'container-fluid' }}">
         <p class="alert alert-danger alert-dismissable">
             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-            {{ @error }}
+            {{ @error | esc }}
         </p>
     </div>
 </check>
@@ -156,7 +156,7 @@
     <div class="{{ empty(@fullwidth) ? 'container' : 'container-fluid' }}">
         <p class="alert alert-success alert-dismissable">
             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-            {{ @success }}
+            {{ @success | esc }}
         </p>
     </div>
 </check>

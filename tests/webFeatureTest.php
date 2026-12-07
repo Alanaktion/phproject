@@ -369,6 +369,42 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testEmailIsValidatedAndEscaped(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $payload = '<img src=x onerror=alert(1)>';
+        $user = $this->createUser('emailxss', \Model\User::RANK_USER);
+        $viewer = $this->createUser('emailxssviewer', \Model\User::RANK_USER);
+        $originalEmail = $user->email;
+
+        try {
+            $this->setLoggedInUser($user);
+            $this->mock('POST /user', [
+                'csrf-token' => $this->csrfToken(),
+                'name' => 'Email XSS',
+                'email' => "a@b.co\n" . $payload,
+                'task_color' => '336699',
+            ]);
+            $check = new \Model\User();
+            $check->load($user->id);
+            $this->assertSame($originalEmail, $check->email);
+
+            // Existing unsafe emails are escaped on the profile page
+            $check->email = $payload;
+            $check->save();
+            $this->setLoggedInUser($viewer);
+            $page = (string) $this->mock('GET /user/' . $user->username);
+            $this->assertStringContainsString(htmlspecialchars($payload), $page);
+            $this->assertStringNotContainsString($payload, $page);
+        } finally {
+            $user->erase();
+            $viewer->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {
