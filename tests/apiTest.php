@@ -308,7 +308,7 @@ class ApiTest extends TestCase
         $user->email = "restricted_{$suffix}@example.com";
         $user->name = "Restricted {$suffix}";
         $user->role = 'user';
-        $user->rank = 1;
+        $user->rank = \Model\User::RANK_USER;
         $user->api_key = sha1(random_bytes(16));
         $user->save();
         return $user;

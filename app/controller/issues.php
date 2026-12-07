@@ -206,6 +206,10 @@ class Issues extends \Controller
     public function bulk_update($f3): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $post = $f3->get("POST");
 
         // Don't allow setting a parent the user cannot access
@@ -358,6 +362,10 @@ class Issues extends \Controller
      */
     public function add($f3): void
     {
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $type_id = $f3->get("PARAMS.type") ?: 1;
 
         $type = new \Model\Issue\Type();
@@ -425,6 +433,10 @@ class Issues extends \Controller
      */
     public function add_selecttype($f3): void
     {
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $type = new \Model\Issue\Type();
         $f3->set("types", $type->find(null, null, $f3->get("cache_expire.db")));
 
@@ -439,6 +451,10 @@ class Issues extends \Controller
      */
     public function edit($f3, array $params): void
     {
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue\Detail();
         $issue->load($params["id"]);
 
@@ -519,6 +535,10 @@ class Issues extends \Controller
     public function close($f3, array $params): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue();
         $issue->load($params["id"]);
 
@@ -547,6 +567,10 @@ class Issues extends \Controller
     public function reopen($f3, array $params): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue();
         $issue->load($params["id"]);
 
@@ -581,6 +605,10 @@ class Issues extends \Controller
     public function copy($f3, array $params): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue();
         $issue->load($params["id"]);
 
@@ -750,6 +778,10 @@ class Issues extends \Controller
     public function save($f3): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         if ($f3->get("POST.id")) {
             // Updating existing issue.
             $issue = $this->_saveUpdate();
@@ -841,6 +873,11 @@ class Issues extends \Controller
     {
         $this->validateCsrf();
 
+        // Clients may only watch or unwatch issues themselves
+        if ($f3->get("POST.user_id") != $this->_userId && !$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue();
         $issue->load(["id=?", $params["id"]]);
         if (!$issue->id || !$issue->allowAccess()) {
@@ -877,6 +914,11 @@ class Issues extends \Controller
     {
         $this->validateCsrf();
 
+        // Clients may only watch or unwatch issues themselves
+        if ($f3->get("POST.user_id") != $this->_userId && !$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue();
         $issue->load(["id=?", $params["id"]]);
         if (!$issue->id || !$issue->allowAccess()) {
@@ -899,6 +941,9 @@ class Issues extends \Controller
     public function add_dependency($f3, array $params): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
 
         $issue = new \Model\Issue();
         $issue->load(["id=?", $params["id"]]);
@@ -946,6 +991,9 @@ class Issues extends \Controller
     public function delete_dependency($f3, array $params): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
 
         $issue = new \Model\Issue();
         $issue->load(["id=?", $params["id"]]);
@@ -1200,7 +1248,7 @@ class Issues extends \Controller
             return;
         }
 
-        if ($f3->get("POST.action") == "close") {
+        if ($f3->get("POST.action") == "close" && $f3->get("user.rank") >= \Model\User::RANK_USER) {
             $issue->close();
         }
 
@@ -1249,6 +1297,10 @@ class Issues extends \Controller
     public function file_delete($f3): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $file = new \Model\Issue\File();
         $file->load($f3->get("POST.id"));
 
@@ -1276,6 +1328,10 @@ class Issues extends \Controller
     public function file_undelete($f3): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $file = new \Model\Issue\File();
         $file->load($f3->get("POST.id"));
 

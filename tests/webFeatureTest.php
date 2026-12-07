@@ -438,6 +438,59 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testClientRankCanOnlyComment(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $author = $this->createUser('rankauthor', \Model\User::RANK_USER);
+        $client = $this->createUser('rankclient', \Model\User::RANK_CLIENT);
+        $issue = \Model\Issue::create([
+            'type_id' => 1, 'status' => 1, 'priority' => 0, 'description' => '',
+            'name' => 'Client rank issue', 'author_id' => $author->id,
+        ], false);
+        $db = \Base::instance()->get('db.instance');
+
+        try {
+            $this->setLoggedInUser($client);
+            $denied = [
+                ['POST /issues/save', ['id' => $issue->id, 'name' => 'Renamed', 'hash_state' => '{}']],
+                ['POST /issues/save', ['name' => 'Client created', 'type_id' => 1, 'status' => 1]],
+                ['POST /issues/bulk_update', ['id' => [$issue->id], 'name' => 'Renamed', 'url_query' => '']],
+                ['POST /issues/close/' . $issue->id, []],
+                ['POST /issues/copy/' . $issue->id, []],
+                ['POST /issues/' . $issue->id . '/watchers', ['user_id' => $author->id]],
+            ];
+            foreach ($denied as [$route, $args]) {
+                $output = (string) $this->mock($route, ['csrf-token' => $this->csrfToken()] + $args);
+                $this->assertStringContainsString('"status":403', $output, $route);
+            }
+
+            // Commenting is allowed, but cannot close the issue
+            $this->mock('POST /issues/comment/save', [
+                'csrf-token' => $this->csrfToken(),
+                'issue_id' => $issue->id,
+                'text' => 'Client comment',
+                'action' => 'close',
+            ]);
+
+            $check = new \Model\Issue();
+            $check->load($issue->id);
+            $this->assertSame('Client rank issue', $check->name);
+            $this->assertNull($check->closed_date);
+            $this->assertSame(0, $check->count(['name = ?', 'Client created']));
+            $this->assertSame(0, $check->count(['parent_id IS NULL AND name = ? AND id != ?', 'Client rank issue', $issue->id]));
+            $this->assertSame(1, (new \Model\Issue\Comment())->count(['issue_id = ? AND user_id = ?', $issue->id, $client->id]));
+        } finally {
+            $db->exec('DELETE FROM issue_comment WHERE issue_id = ?', $issue->id);
+            $db->exec('DELETE FROM issue_watcher WHERE issue_id = ?', $issue->id);
+            $issue->erase();
+            $author->erase();
+            $client->erase();
+        }
+    }
+
     public function testParentIssueNameIsEscaped(): void
     {
         if (!$this->configured) {
@@ -489,7 +542,7 @@ class WebFeatureTest extends TestCase
         }
 
         $author = $this->createUser('protauthor', \Model\User::RANK_ADMIN);
-        $client = $this->createUser('protclient', \Model\User::RANK_CLIENT);
+        $client = $this->createUser('protclient', \Model\User::RANK_USER);
         $issue = \Model\Issue::create([
             'type_id' => 1,
             'status' => 1,

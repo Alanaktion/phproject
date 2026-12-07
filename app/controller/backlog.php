@@ -147,6 +147,9 @@ class Backlog extends \Controller
     public function edit($f3): void
     {
         $this->validateCsrf();
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
 
         // Move project
         $post = $f3->get("POST");

@@ -140,6 +140,10 @@ class Issues extends \Controller\Api
     // Create a new issue
     public function post(\Base $f3): void
     {
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         if ($_REQUEST !== []) {
             // By default, use standard HTTP POST fields
             $post = $_REQUEST;
@@ -271,6 +275,10 @@ class Issues extends \Controller\Api
     // Update an existing issue
     public function single_put(\Base $f3, array $params): void
     {
+        if (!$this->_requireLogin(\Model\User::RANK_USER)) {
+            return;
+        }
+
         $issue = new \Model\Issue\Detail();
         $issue->load($params["id"]);
 
