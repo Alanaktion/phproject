@@ -362,7 +362,7 @@ class Taskboard extends \Controller
     public function add($f3): void
     {
         $this->validateCsrf();
-        $post = $f3->get("POST");
+        $post = \Model\Issue::filterInput($f3->get("POST"));
         $post['sprint_id'] = $post['sprintId'];
         $post['name'] = $post['title'];
         $post['owner_id'] = $post['assigned'] ?: null;

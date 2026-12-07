@@ -296,6 +296,58 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testIssueUpdatesIgnoreProtectedFields(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $author = $this->createUser('protauthor', \Model\User::RANK_ADMIN);
+        $client = $this->createUser('protclient', \Model\User::RANK_CLIENT);
+        $issue = \Model\Issue::create([
+            'type_id' => 1,
+            'status' => 1,
+            'priority' => 0,
+            'name' => 'Protected fields issue',
+            'description' => '',
+            'author_id' => $author->id,
+        ], false);
+
+        $forged = [
+            'author_id' => $client->id,
+            'created_date' => '2000-01-01 00:00:00',
+            'closed_date' => '2000-01-01 00:00:00',
+            'deleted_date' => '2000-01-01 00:00:00',
+        ];
+
+        try {
+            $this->setLoggedInUser($client);
+            $this->mock('POST /issues/bulk_update', [
+                'csrf-token' => $this->csrfToken(),
+                'id' => [$issue->id],
+                'url_query' => '',
+            ] + $forged);
+            $this->mock('POST /issues/save', [
+                'csrf-token' => $this->csrfToken(),
+                'id' => $issue->id,
+                'name' => 'Protected fields issue',
+                'hash_state' => '{}',
+            ] + $forged);
+
+            $check = new \Model\Issue();
+            $check->load($issue->id);
+            $this->assertSame((int) $author->id, (int) $check->author_id);
+            $this->assertSame((string) $issue->created_date, (string) $check->created_date);
+            $this->assertNull($check->closed_date);
+            $this->assertNull($check->deleted_date);
+        } finally {
+            \Base::instance()->get('db.instance')->exec('DELETE FROM issue_update WHERE issue_id = ?', $issue->id);
+            $issue->erase();
+            $author->erase();
+            $client->erase();
+        }
+    }
+
     public function testRestrictedAccessEnforcedOnIssueWrites(): void
     {
         if (!$this->configured) {

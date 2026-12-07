@@ -38,6 +38,20 @@ class Issue extends \Model
     protected static $requiredFields = ["type_id", "status", "name", "author_id"];
 
     /**
+     * Columns that must never be set directly from user input
+     */
+    public const PROTECTED_FIELDS = ["id", "author_id", "created_date", "closed_date", "deleted_date"];
+
+    /**
+     * Remove protected fields from user input, optionally keeping author_id
+     */
+    public static function filterInput(array $data, bool $allowAuthor = false): array
+    {
+        $protected = $allowAuthor ? array_diff(self::PROTECTED_FIELDS, ["author_id"]) : self::PROTECTED_FIELDS;
+        return array_diff_key($data, array_flip($protected));
+    }
+
+    /**
      * Create and save a new issue
      */
     public static function create(array $data, bool $notify = true): static

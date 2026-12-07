@@ -406,6 +406,39 @@ class ApiTest extends TestCase
         return null;
     }
 
+    public function testIssueDeleteRequiresAuthorOrManager()
+    {
+        if (!$this->configured) {
+            return $this->markTestSkipped();
+        }
+
+        $restricted = $this->createRestrictedUser();
+        $created = $this->createIssue([
+            'name' => 'API delete permission issue',
+            'description' => 'Created by PHPUnit',
+        ]);
+        $issueId = (int)$created['issue']['id'];
+
+        try {
+            $deleted = json_decode($this->mock("DELETE /issues/{$issueId}.json", [], ['X-API-Key' => $restricted->api_key]), true);
+            $this->assertSame(403, $deleted['status'] ?? null);
+
+            $put = json_decode($this->mock("PUT /issues/{$issueId}.json", [
+                'deleted_date' => '2000-01-01 00:00:00',
+            ], ['X-API-Key' => $restricted->api_key]), true);
+            $this->assertNotContains('deleted_date', $put['updated_fields'] ?? []);
+
+            $issue = new \Model\Issue();
+            $issue->load($issueId);
+            $this->assertNull($issue->deleted_date);
+        } finally {
+            (new \Model\Issue())->load($issueId)->erase();
+            $restricted->erase();
+        }
+
+        return null;
+    }
+
     public function testDeletedUserApiKeyRejected()
     {
         if (!$this->configured) {

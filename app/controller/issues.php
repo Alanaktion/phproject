@@ -233,10 +233,10 @@ class Issues extends \Controller
                     }
 
                     // Diff contents and save what's changed.
-                    foreach ($post as $i => $val) {
+                    $isAdmin = $f3->get("user.role") == "admin";
+                    foreach (\Model\Issue::filterInput($post, $isAdmin) as $i => $val) {
                         if (
                             $issue->exists($i)
-                            && $i != "id"
                             && $issue->$i != $val
                             && (!empty($val) || $val === "0")
                         ) {
@@ -638,10 +638,10 @@ class Issues extends \Controller
 
         // Diff contents and save what's changed.
         $hashState = json_decode($post["hash_state"], null, 512, JSON_THROW_ON_ERROR);
-        foreach ($post as $i => $val) {
+        $isAdmin = $f3->get("user.role") == "admin";
+        foreach (\Model\Issue::filterInput($post, $isAdmin) as $i => $val) {
             if (
                 $issue->exists($i)
-                && $i != "id"
                 && $issue->$i != $val
                 && md5($val) != $hashState->$i
             ) {
@@ -717,7 +717,7 @@ class Issues extends \Controller
     protected function _saveNew()
     {
         $f3 = \Base::instance();
-        $data = $f3->get("POST");
+        $data = \Model\Issue::filterInput($f3->get("POST"), $f3->get("user.role") == "admin");
         $originalAuthor = null;
         if (!empty($data['author_id']) && $data['author_id'] != $this->_userId) {
             $originalAuthor = $data['author_id'];

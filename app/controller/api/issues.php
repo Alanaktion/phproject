@@ -285,10 +285,9 @@ class Issues extends \Controller\Api
         }
 
         // Only allow writing real issue columns, excluding sensitive fields
-        $protectedFields = ['id', 'author_id', 'closed_date'];
         $baseIssue = new \Model\Issue();
         $baseIssue->load($params["id"]);
-        $writableFields = array_diff($baseIssue->fields(false), $protectedFields);
+        $writableFields = array_diff($baseIssue->fields(false), \Model\Issue::PROTECTED_FIELDS);
 
         $updated = [];
         $requestData = $f3->get("REQUEST") ?: [];
@@ -352,7 +351,14 @@ class Issues extends \Controller\Api
             return;
         }
 
+        $user = $f3->get("user_obj");
         if (!$issue->allowAccess()) {
+            $f3->error(403);
+            return;
+        }
+
+        // Match the web delete permissions
+        if ($user->role != "admin" && $user->rank < \Model\User::RANK_MANAGER && $issue->author_id != $user->id) {
             $f3->error(403);
             return;
         }
