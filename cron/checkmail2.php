@@ -165,6 +165,9 @@ foreach ($emails as $msg_number) {
     $issue = new \Model\Issue();
     if (isset($matches[1]) && ($matches[1] !== '' && $matches[1] !== '0')) {
         $issue->load(intval($matches[1]));
+        if ($issue->id && !$issue->allowAccess($from_user)) {
+            $issue->reset();
+        }
     }
 
     if (!$issue->id) {
@@ -201,7 +204,7 @@ foreach ($emails as $msg_number) {
             $watcher = new \Model\User();
             $watcher->load(['email=? AND deleted_date IS NULL', $watcher_email]);
 
-            if ($watcher->id) {
+            if ($watcher->id && $issue->allowAccess($watcher)) {
                 $watching = new \Model\Issue\Watcher();
                 // Loads just in case the user is already a watcher
                 $watching->load(["issue_id = ? AND user_id = ?", $issue->id, $watcher->id]);
@@ -231,6 +234,9 @@ foreach ($emails as $msg_number) {
         // Store file
         $dir = 'uploads/' . date('Y/m/');
         $item['filename'] = preg_replace("/[^A-Z0-9._-]/i", "_", (string) $item['filename']);
+        if ($f3->get("security.file_blacklist") && preg_match($f3->get("security.file_blacklist"), $item['filename'])) {
+            continue;
+        }
         $disk_filename = $dir . time() . "_" . $item['filename'];
         if (!is_dir(dirname(__DIR__) . '/' . $dir)) {
             mkdir(dirname(__DIR__) . '/' . $dir, 0777, true);

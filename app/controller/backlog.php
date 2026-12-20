@@ -154,7 +154,7 @@ class Backlog extends \Controller
         // Move project
         $post = $f3->get("POST");
         $issue = new \Model\Issue();
-        $issue->load($post["id"]);
+        $issue->loadId($post["id"]);
         if (!$issue->id) {
             $f3->error(404);
             return;
@@ -174,6 +174,9 @@ class Backlog extends \Controller
             $issue->id,
         ]);
         foreach ($tasks as $task) {
+            if (!$task->allowAccess()) {
+                continue;
+            }
             $task->sprint_id = $issue->sprint_id;
             $task->save();
         }

@@ -72,7 +72,7 @@
                     <div class="clearfix">
                         <h3 class="col-md-8 col-md-offset-4">{{ @dict.register }}</h3>
                     </div>
-                    <input type="hidden" name="to" value="{{ empty(@to) ? '/' : @to }}">
+                    <input type="hidden" name="to" value="{{ (empty(@to) ? '/' : @to) | esc }}">
                     <check if="{{ !empty(@register.error) }}">
                         <p class="alert alert-danger">{{ @register.error | raw }}</p>
                     </check>

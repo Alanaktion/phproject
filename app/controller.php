@@ -19,7 +19,7 @@ abstract class Controller
 
         if ($f3->get("site.demo") && is_numeric($f3->get("site.demo"))) {
             $user = new \Model\User();
-            $user->load($f3->get("site.demo"));
+            $user->load(["id = ? AND deleted_date IS NULL", $f3->get("site.demo")]);
             if ($user->id) {
                 $session = new \Model\Session($user->id);
                 $session->setCurrent();

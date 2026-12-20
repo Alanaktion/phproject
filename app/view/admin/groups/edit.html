@@ -38,7 +38,7 @@
                             </false>
                         </check>
                         &nbsp;
-                        {{ @member.user_name }}
+                        {{ @member.user_name | esc }}
                     </li>
                 </repeat>
             </ul>
@@ -77,7 +77,7 @@
                 <div class="form-group">
                     <label for="task_color" class="col-xs-4 control-label label-sm">{{ @dict.task_color }}</label>
                     <div class="col-xs-6">
-                        <input class="form-control input-sm" id="task_color" type="color" name="task_color" value="#{{ @group.task_color }}" maxlength="7">
+                        <input class="form-control input-sm" id="task_color" type="color" name="task_color" value="#{{ @group.task_color | esc }}" maxlength="7">
                     </div>
                 </div>
             </form>
@@ -126,7 +126,7 @@ $(function(){
         });
         $('#adduser select option:selected').each(function(i) {
             $this = $(this);
-            $('<li />').data('user-id', $this.val()).html('<a href="#" class="delete text-danger"><span class="fa fa-remove"></span></a>&ensp;' + $this.text()).appendTo('#members');
+            $('<li />').data('user-id', $this.val()).html('<a href="#" class="delete text-danger"><span class="fa fa-remove"></span></a>&ensp;').append(document.createTextNode($this.text())).appendTo('#members');
         });
         e.preventDefault();
     });

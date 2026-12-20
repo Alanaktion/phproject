@@ -23,7 +23,7 @@ class Index extends \Controller
         } else {
             if ($f3->get("site.demo") && is_numeric($f3->get("site.demo"))) {
                 $user = new \Model\User();
-                $user->load($f3->get("site.demo"));
+                $user->load(["id = ? AND deleted_date IS NULL", $f3->get("site.demo")]);
                 if ($user->id) {
                     $session = new \Model\Session($user->id);
                     $session->setCurrent();
@@ -162,8 +162,8 @@ class Index extends \Controller
             $errors[] = "A valid email address is required.";
         }
 
-        if (strlen((string) $f3->get("POST.register-password")) < 6) {
-            $errors[] = "Password must be at least 6 characters.";
+        if (strlen((string) $f3->get("POST.register-password")) < max(6, (int) $f3->get("security.min_pass_len"))) {
+            $errors[] = "Password must be at least " . max(6, (int) $f3->get("security.min_pass_len")) . " characters.";
         }
 
         // Show errors or create new user
@@ -245,7 +245,7 @@ class Index extends \Controller
         }
 
         $user = new \Model\User();
-        $user->load(["reset_token = ?", hash("sha384", (string) $params["token"])]);
+        $user->load(["reset_token = ? AND deleted_date IS NULL", hash("sha384", (string) $params["token"])]);
         if (!$user->id || !$user->validateResetToken($params["token"])) {
             $f3->set("reset.error", "Invalid reset URL.");
             $this->_render("index/reset.html");
@@ -258,8 +258,8 @@ class Index extends \Controller
             // Validate new password
             if ($f3->get("POST.password1") != $f3->get("POST.password2")) {
                 $f3->set("reset.error", "The given passwords don't match.");
-            } elseif (strlen((string) $f3->get("POST.password1")) < 6) {
-                $f3->set("reset.error", "The given password is too short. Passwords must be at least 6 characters.");
+            } elseif (strlen((string) $f3->get("POST.password1")) < max(6, (int) $f3->get("security.min_pass_len"))) {
+                $f3->set("reset.error", "The given password is too short. Passwords must be at least " . max(6, (int) $f3->get("security.min_pass_len")) . " characters.");
             } else {
                 // Save new password and redirect to login
                 $security = \Helper\Security::instance();
@@ -291,8 +291,8 @@ class Index extends \Controller
 
         if ($f3->get("POST.password1") != $f3->get("POST.password2")) {
             $f3->set("reset.error", "The given passwords don't match.");
-        } elseif (strlen((string) $f3->get("POST.password1")) < 6) {
-            $f3->set("reset.error", "The given password is too short. Passwords must be at least 6 characters.");
+        } elseif (strlen((string) $f3->get("POST.password1")) < max(6, (int) $f3->get("security.min_pass_len"))) {
+            $f3->set("reset.error", "The given password is too short. Passwords must be at least " . max(6, (int) $f3->get("security.min_pass_len")) . " characters.");
         } else {
             // Save new password and redirect to dashboard
             $security = \Helper\Security::instance();

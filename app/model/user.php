@@ -37,6 +37,27 @@ class User extends \Model
     protected $_groupUsers;
 
     /**
+     * Save the user, revoking other sessions and reset tokens when the
+     * password changes or the account is deleted
+     */
+    public function save()
+    {
+        $revoke = $this->id && ($this->changed("password") || ($this->changed("deleted_date") && $this->deleted_date));
+        if ($revoke) {
+            $this->reset_token = null;
+        }
+        $result = parent::save();
+        if ($revoke) {
+            $f3 = \Base::instance();
+            $f3->get("db.instance")->exec(
+                "DELETE FROM session WHERE user_id = ? AND token != ?",
+                [$this->id, $this->deleted_date ? "" : (string) $f3->get("COOKIE." . Session::COOKIE_NAME)]
+            );
+        }
+        return $result;
+    }
+
+    /**
      * Load currently logged in user, if any
      */
     public function loadCurrent(): static
@@ -51,6 +72,10 @@ class User extends \Model
         if ($session->user_id) {
             $this->load(["id = ? AND deleted_date IS NULL", $session->user_id]);
             if ($this->id) {
+                // A null salt marks a temporary password that must be reset first
+                if ($this->salt === null && !in_array($f3->get("PATH"), ["/reset/forced", "/logout"], true)) {
+                    $f3->reroute("/reset/forced");
+                }
                 $f3->set("user", $this->cast());
                 $f3->set("user_obj", $this);
 

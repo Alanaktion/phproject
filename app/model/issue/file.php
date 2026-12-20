@@ -41,9 +41,9 @@ class File extends \Model
      * Check whether a user is allowed to access this file, based on access to
      * the issue it is attached to
      */
-    public function allowAccess(?\Model\User $user = null): bool
+    public function allowAccess(?\Model\User $user = null, bool $includeDeleted = false): bool
     {
-        if (!$this->id) {
+        if (!$this->id || (!$includeDeleted && $this->deleted_date)) {
             return false;
         }
 

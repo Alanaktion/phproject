@@ -266,6 +266,25 @@ class Issue extends \Model
     }
 
     /**
+     * Check whether the current parent_id is this issue or one of its descendants
+     */
+    protected function _parentCreatesCycle(): bool
+    {
+        $db = \Base::instance()->get("db.instance");
+        $seen = [$this->id];
+        $parentId = $this->parent_id;
+        while ($parentId) {
+            if (in_array($parentId, $seen)) {
+                return true;
+            }
+            $seen[] = $parentId;
+            $row = $db->exec("SELECT parent_id FROM issue WHERE id = ?", [$parentId]);
+            $parentId = $row[0]["parent_id"] ?? null;
+        }
+        return false;
+    }
+
+    /**
      * Log and save an issue update
      */
     protected function _saveUpdate(bool $notify = true): Issue\Update
@@ -273,7 +292,7 @@ class Issue extends \Model
         $f3 = \Base::instance();
 
         // Ensure issue is not tied to itself as a parent
-        if ($this->id == $this->parent_id) {
+        if ($this->id == $this->parent_id || $this->_parentCreatesCycle()) {
             $this->parent_id = $this->_getPrev("parent_id");
         }
 

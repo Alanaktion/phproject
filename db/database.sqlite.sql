@@ -357,5 +357,5 @@ CREATE TABLE config (
 );
 
 INSERT INTO `config` (`attribute`, `value`) VALUES ('security.reset_ttl', '86400');
-INSERT INTO `config` (`attribute`, `value`) VALUES ('security.file_blacklist', '/\.(ph(p([3457s]|\-s)?|t|tml)|aspx?|shtml|exe|dll)$/i');
-INSERT INTO `config` (`attribute`, `value`) VALUES ('version', '26.12.07');
+INSERT INTO `config` (`attribute`, `value`) VALUES ('security.file_blacklist', '/\.(ph(p[0-9]*|ar|ps|t|tml|\-s)|aspx?|shtml|exe|dll)$/i');
+INSERT INTO `config` (`attribute`, `value`) VALUES ('version', '26.12.20');

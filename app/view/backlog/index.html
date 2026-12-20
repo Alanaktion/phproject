@@ -59,7 +59,7 @@
                                     <F3:repeat group="{{ @project_types }}" value="{{ @type }}">
                                         <li class="active">
                                             <a href="#" data-type-id="{{ @type.id }}">
-                                                {{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) }}
+                                                {{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) | esc }}
                                             </a>
                                         </li>
                                     </F3:repeat>
@@ -98,7 +98,7 @@
                             <div class="panel panel-default">
                                 <div class="panel-heading has-buttons">
                                     <a class="{{ @key ? 'collapsed' : '' }}" data-toggle="collapse" href="#panel-{{ @sprint.id }}">
-                                        {{ @sprint.name }} &mdash; {{ $this->formatShortDate(strtotime(@sprint.start_date)) }}-{{ $this->formatShortDate(strtotime(@sprint.end_date)) }}
+                                        {{ @sprint.name | esc }} &mdash; {{ $this->formatShortDate(strtotime(@sprint.start_date)) }}-{{ $this->formatShortDate(strtotime(@sprint.end_date)) }}
                                     </a>
                                     <a href="{{ @BASE }}/taskboard/{{ @sprint.id }}" data-base-href="{{ @BASE }}/taskboard/{{ @sprint.id }}" class="sprint-board btn btn-default btn-xs pull-right">
                                         <span class="fa fa-list"></span> {{ @dict.taskboard }}

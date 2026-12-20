@@ -33,7 +33,7 @@
                         <td>{{ @user.email | esc }}</td>
                         <td class="user-name">{{ @user.name | esc }}</td>
                         <td>{{ ucfirst(@user.role) }}</td>
-                        <td><span class="badge" style="background-color: #{{ @user.task_color | esc }};">&ensp;</span>&ensp;#{{ @user.task_color }}</td>
+                        <td><span class="badge" style="background-color: #{{ @user.task_color | esc }};">&ensp;</span>&ensp;#{{ @user.task_color | esc }}</td>
                         <td>
                             <check if="{{ @user.id != @user_obj.id }}">
                                 <button type="button" class="delete has-tooltip" title="{{ @dict.deactivate }}" aria-label="{{ @dict.deactivate }}">
@@ -104,7 +104,7 @@
                 <div class="form-group">
                     <select name="reassign-to" class="form-control input-sm">
                         <repeat group="{{ @select_users }}" value="{{ @user }}">
-                            <option value="{{ @user.id }}">{{ @user.name }}</option>
+                            <option value="{{ @user.id }}">{{ @user.name | esc }}</option>
                         </repeat>
                     </select>
                 </div>

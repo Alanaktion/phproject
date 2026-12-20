@@ -110,7 +110,7 @@
                             },
                             container: 'body',
                             placement: 'auto right',
-                            content: '<b>' + $el.attr('data-name') + '</b><br>' + $el.attr('data-user') + '<br>' + $el.attr('data-date') + '<br>' +$el.attr('data-size')
+                            content: '<b>' + $('<i>').text($el.attr('data-name')).html() + '</b><br>' + $('<i>').text($el.attr('data-user')).html() + '<br>' + $('<i>').text($el.attr('data-date')).html() + '<br>' +$('<i>').text($el.attr('data-size')).html()
                         });
                     });
 

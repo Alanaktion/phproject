@@ -60,7 +60,7 @@
             <div class="btn-group" role="navigation">
                 <check if="{{ @prevSprint }}">
                     <true>
-                        <a href="{{ @BASE }}/taskboard/{{ @prevSprint.id }}/{{ @filter }}" class="btn btn-default btn-xs" title="Previous Sprint">
+                        <a href="{{ @BASE }}/taskboard/{{ @prevSprint.id }}/{{ @filter | esc }}" class="btn btn-default btn-xs" title="Previous Sprint">
                             ◀
                         </a>
                     </true>
@@ -70,12 +70,12 @@
                         </span>
                     </false>
                 </check>
-                <a href="{{ @BASE }}/taskboard/0/{{ @filter }}" class="btn btn-default btn-xs" title="Current Sprint">
+                <a href="{{ @BASE }}/taskboard/0/{{ @filter | esc }}" class="btn btn-default btn-xs" title="Current Sprint">
                     📅
                 </a>
                 <check if="{{ @nextSprint }}">
                     <true>
-                        <a href="{{ @BASE }}/taskboard/{{ @nextSprint.id }}/{{ @filter }}" class="btn btn-default btn-xs" title="Next Sprint">
+                        <a href="{{ @BASE }}/taskboard/{{ @nextSprint.id }}/{{ @filter | esc }}" class="btn btn-default btn-xs" title="Next Sprint">
                             ▶
                         </a>
                     </true>
@@ -96,13 +96,13 @@
                                 <span class="fa fa-filter"></span> {{ @dict.groups }} <span class="caret"></span>
                             </button>
                             <ul class="dropdown-menu" role="menu">
-                                <li class="{{ @filter == 'all' ? 'active' : '' }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 }}/all">{{ @dict.all_tasks }}</a></li>
-                                <li class="{{ @filter == 'groups' ? 'active' : '' }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 }}/groups">{{ @dict.my_groups }}</a></li>
-                                <li class="{{ @filter == 'me' ? 'active' : '' }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 }}/me">{{ @dict.my_tasks }}</a></li>
+                                <li class="{{ @filter == 'all' ? 'active' : '' | esc }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 | esc }}/all">{{ @dict.all_tasks }}</a></li>
+                                <li class="{{ @filter == 'groups' ? 'active' : '' | esc }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 | esc }}/groups">{{ @dict.my_groups }}</a></li>
+                                <li class="{{ @filter == 'me' ? 'active' : '' | esc }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 | esc }}/me">{{ @dict.my_tasks }}</a></li>
                                 <check if="{{ count(@groups) }}">
                                     <li class="divider"></li>
                                     <repeat group="{{ @groups }}" value="{{ @group }}">
-                                        <li class="{{ @group.id == @filter ? 'active' : '' }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 }}/{{ @group.id }}">{{ @group.name | esc }}</a></li>
+                                        <li class="{{ @group.id == @filter ? 'active' : '' | esc }}"><a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 | esc }}/{{ @group.id }}">{{ @group.name | esc }}</a></li>
                                     </repeat>
                                 </check>
                             </ul>
@@ -131,8 +131,8 @@
                                         }
                                     ~}
                                     <li class="{{ @active ? 'active' : '' }}">
-                                        <a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 }}/{{ @filter ? @filter . '/' : '' }}{{ @query ? '?' . @query : '' | esc }}">
-                                            {{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) }}
+                                        <a href="{{ @BASE }}/taskboard/{{ @PARAMS.id ?? 0 | esc }}/{{ @filter ? @filter . '/' : '' | esc }}{{ @query ? '?' . @query : '' | esc }}">
+                                            {{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) | esc }}
                                         </a>
                                     </li>
                                 </F3:repeat>
@@ -146,7 +146,7 @@
                     </check>
                 </th>
                 <repeat group="{{ @statuses }}" key="{{ @key }}" value="{{ @value }}">
-                    <th class="column column-{{ @key + 1 }}">{{ isset(@dict[@value.name]) ? @dict[@value.name] : str_replace('_', ' ', @value.name) }}</th>
+                    <th class="column column-{{ @key + 1 }}">{{ isset(@dict[@value.name]) ? @dict[@value.name] : str_replace('_', ' ', @value.name) | esc }}</th>
                 </repeat>
             </tr>
         </table>
@@ -177,7 +177,7 @@
                             </div>
                             <div class="title">{{ @row.project.name | esc }}
                                 <check if="{{ @row.project.size_estimate }}">
-                                 - {{ @row.project.size_estimate }}
+                                 - {{ @row.project.size_estimate | esc }}
                                 </check>
                             </div>
                             <div class="type">
@@ -186,7 +186,7 @@
                                         {{ @row.project.parent_id ? @dict.subproject : @dict.project }}
                                     </true>
                                     <false>
-                                        {{ @row.project.type_name }}
+                                        {{ @row.project.type_name | esc }}
                                     </false>
                                 </check>
                             </div>
@@ -214,15 +214,15 @@
                                     </check>
                                     <check if="{{ @task.priority == 0 }}">
                                         <true>
-                                            <div class="priority normal" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) }}</div>
+                                            <div class="priority normal" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) | esc }}</div>
                                         </true>
                                         <false>
                                             <check if="{{ @task.priority < 0 }}">
                                                 <true>
-                                                    <div class="priority low" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) }}</div>
+                                                    <div class="priority low" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) | esc }}</div>
                                                 </true>
                                                 <false>
-                                                    <div class="priority high" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) }}</div>
+                                                    <div class="priority high" data-val="{{ @task.priority }}">{{ isset(@dict[@task.priority_name]) ? @dict[@task.priority_name] : str_replace('_', ' ', @task.priority_name) | esc }}</div>
                                                 </false>
                                             </check>
                                         </false>
@@ -287,17 +287,17 @@
                             <div class="col-md-5">
                                 <div class="form-group">
                                     <label for="assigned">{{ @dict.cols.assignee }}</label>
-                                    <select id="assigned" name="assigned" class="form-control input-sm" onchange="Taskboard.changeUser(this)" data-default-value="{{ @user.id }}" data-default-color="#{{ @user.task_color }}">
+                                    <select id="assigned" name="assigned" class="form-control input-sm" onchange="Taskboard.changeUser(this)" data-default-value="{{ @user.id }}" data-default-color="#{{ @user.task_color | esc }}">
                                         <option value="0" data-color="#AAAAAA">{{ @dict.not_assigned }}</option>
-                                        <option value="{{ @user.id }}" data-color="#{{ @user.task_color }}" selected>{{ @user.name | esc }}</option>
+                                        <option value="{{ @user.id }}" data-color="#{{ @user.task_color | esc }}" selected>{{ @user.name | esc }}</option>
                                         <optgroup label="Groups">
                                             <repeat group="{{ @groups }}" value="{{ @group }}">
-                                                <option value="{{ @group.id }}" data-color="#{{ @group.task_color }}">{{ @group.name | esc }}</option>
+                                                <option value="{{ @group.id }}" data-color="#{{ @group.task_color | esc }}">{{ @group.name | esc }}</option>
                                             </repeat>
                                         </optgroup>
                                         <optgroup label="Users">
                                             <repeat group="{{ @users }}" value="{{ @user }}">
-                                                <option value="{{ @user.id }}" data-color="#{{ @user.task_color }}" data-username="{{ @user.username | esc }}">{{ @user.name | esc }}</option>
+                                                <option value="{{ @user.id }}" data-color="#{{ @user.task_color | esc }}" data-username="{{ @user.username | esc }}">{{ @user.name | esc }}</option>
                                             </repeat>
                                         </optgroup>
                                     </select>
@@ -421,7 +421,7 @@
     <check if="{{ @@filterGroup }}">
         <true>
             <script>
-                var BurndownUrl = BASE + '/taskboard/{{ @sprint.id }}/burndown/{{ @filter }}',
+                var BurndownUrl = BASE + '/taskboard/{{ @sprint.id }}/burndown/{{ @filter | esc }}',
                     BurndownLegendDict = {
                         hours_remaining: '{{ @dict.hours_remaining }}',
                         man_hours_remaining: '{{ @dict.man_hours_remaining }}',

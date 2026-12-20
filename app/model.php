@@ -119,6 +119,21 @@ abstract class Model extends \DB\SQL\Mapper
     }
 
     /**
+     * Load by an untrusted (request-supplied) ID. Non-numeric values,
+     * including arrays, load nothing instead of becoming a raw WHERE clause.
+     * @param  mixed $id
+     * @return mixed
+     */
+    public function loadId($id, $ttl = 0)
+    {
+        if (is_scalar($id) && is_numeric($id)) {
+            return parent::load(["id = ?", $id], null, $ttl);
+        }
+        $this->reset();
+        return false;
+    }
+
+    /**
      * Takes two dates and creates an inclusive array of the dates between
      * the from and to dates in YYYY-MM-DD format.
      */

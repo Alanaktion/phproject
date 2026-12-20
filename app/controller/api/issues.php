@@ -115,9 +115,10 @@ class Issues extends \Controller\Api
         }
 
         // Load issues
+        $limit = max(1, min((int) ($f3->get("GET.limit") ?: 30), 100));
         $result = $issue->paginate(
-            $f3->get("GET.offset") / ($f3->get("GET.limit") ?: 30),
-            $f3->get("GET.limit") ?: 30,
+            intdiv(max(0, (int) $f3->get("GET.offset")), $limit),
+            $limit,
             $filter_str,
             $options
         );
@@ -200,7 +201,7 @@ class Issues extends \Controller\Api
         // Verify given values are valid (types, statuses, priorities)
         if (!empty($post["type_id"])) {
             $type = new \Model\Issue\Type();
-            $type->load($post["type_id"]);
+            $type->loadId($post["type_id"]);
             if (!$type->id) {
                 $f3->error(400, "The 'type_id' field is not valid.");
                 return;
@@ -209,7 +210,7 @@ class Issues extends \Controller\Api
 
         if (!empty($post["parent_id"])) {
             $parent = new \Model\Issue();
-            $parent->load($post["parent_id"]);
+            $parent->loadId($post["parent_id"]);
             if (!$parent->id || !$parent->allowAccess()) {
                 $f3->error(400, "The 'parent_id' field is not valid.");
                 return;
@@ -218,7 +219,7 @@ class Issues extends \Controller\Api
 
         if (!empty($post["status"])) {
             $status = new \Model\Issue\Status();
-            $status->load($post["status"]);
+            $status->loadId($post["status"]);
             if (!$status->id) {
                 $f3->error(400, "The 'status' field is not valid.");
                 return;
@@ -227,7 +228,7 @@ class Issues extends \Controller\Api
 
         if (!empty($post["priority_id"])) {
             $priority = new \Model\Issue\Priority();
-            $priority->load(["value" => $post["priority_id"]]);
+            $priority->load(["value = ?", is_scalar($post["priority_id"]) ? $post["priority_id"] : null]);
             if (!$priority->id) {
                 $f3->error(400, "The 'priority_id' field is not valid.");
                 return;

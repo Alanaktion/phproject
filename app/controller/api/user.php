@@ -32,7 +32,7 @@ class User extends \Controller\Api
             $user = $f3->get("user_obj");
         } else {
             $user = new \Model\User();
-            $user->load(["username = ?", $params["username"]]);
+            $user->load(["username = ? AND deleted_date IS NULL", $params["username"]]);
         }
 
         if ($user->id) {

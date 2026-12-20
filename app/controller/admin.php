@@ -592,7 +592,11 @@ class Admin extends \Controller
                 $this->_printJson(["changed" => 1]);
                 break;
             case "change_task_color":
-                $group->task_color = ltrim((string) $f3->get("POST.value"), '#');
+                if (!preg_match("/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i", (string) $f3->get("POST.value"))) {
+                    $f3->error(400);
+                    return;
+                }
+                $group->task_color = ltrim((string) $f3->get("POST.value"), "#");
                 $group->save();
                 $this->_printJson(["changed" => 1]);
                 break;

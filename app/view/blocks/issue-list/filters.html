@@ -14,8 +14,8 @@
             <option value="">--</option>
             <repeat group="{{ @types }}" value="{{ @item }}">
                 <check if="{{ !empty(@GET.type_id) && @GET.type_id == @item.id }}">
-                    <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></true>
-                    <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></false>
+                    <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></true>
+                    <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></false>
                 </check>
             </repeat>
         </select>
@@ -25,8 +25,8 @@
             <option value="">--</option>
             <repeat group="{{ @priorities }}" value="{{ @item }}">
                 <check if="{{ !empty(@GET.priority_id) && @GET.priority_id == @item.id }}">
-                    <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></true>
-                    <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></false>
+                    <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></true>
+                    <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></false>
                 </check>
             </repeat>
         </select>
@@ -47,8 +47,8 @@
             <optgroup label="{{ @dict.exact_match }}">
                 <repeat group="{{ @statuses }}" value="{{ @item }}">
                     <check if="{{ !empty(@GET.status) && @GET.status == @item.id }}">
-                        <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></true>
-                        <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) }}</option></false>
+                        <true><option value="{{ @item.id }}" selected>{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></true>
+                        <false><option value="{{ @item.id }}">{{ isset(@dict[@item.name]) ? @dict[@item.name] : str_replace('_', ' ', @item.name) | esc }}</option></false>
                     </check>
                 </repeat>
             </optgroup>

@@ -37,6 +37,7 @@ class Project extends \Controller
         $model = new \Model\Issue\Detail();
         $parentMap = [];
         $parents = [$project->id];
+        $seen = [$project->id => true];
         do {
             $pStr = implode(',', array_map('intval', $parents));
             $level = $model->find(["parent_id IN ({$pStr}) AND deleted_date IS NULL"]);
@@ -46,10 +47,15 @@ class Project extends \Controller
 
             $parents = [];
             foreach ($level as $row) {
+                // Skip already-visited rows (parent cycles) and issues the user may not see
+                if (isset($seen[$row->id]) || !\Model\Issue::allowAccessRow($row->cast())) {
+                    continue;
+                }
+                $seen[$row->id] = true;
                 $parentMap[$row->parent_id][] = $row;
                 $parents[] = $row->id;
             }
-        } while (true);
+        } while ($parents);
 
         /**
          * Helper function for recursive tree rendering

@@ -27,7 +27,7 @@
                     </a>
                     <ul class="dropdown-menu" role="menu">
                         <repeat group="{{ @issue_types }}" value="{{ @type }}">
-                            <li><a href="{{ @BASE }}/issues/new/{{ @type.id }}">{{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) }}</a></li>
+                            <li><a href="{{ @BASE }}/issues/new/{{ @type.id }}">{{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) | esc }}</a></li>
                         </repeat>
                         <check if="{{ !empty(@issue) }}">
                             <li role="presentation" class="divider"></li>
@@ -54,7 +54,7 @@
                         </check>
                         <check if="{{ @nav.new }}">
                             <repeat group="{{ @nav.new }}" value="{{ @navitem }}">
-                                <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title }}</a></li>
+                                <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title | esc }}</a></li>
                             </repeat>
                         </check>
                     </ul>
@@ -72,12 +72,12 @@
                         <li role="presentation" class="divider"></li>
                         <li role="presentation" class="dropdown-header">{{ @dict.by_type }}</li>
                         <repeat group="{{ @issue_types }}" value="{{ @type }}">
-                            <li><a href="{{ @BASE }}/issues?type_id={{ @type.id }}&amp;status=open">{{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) }}</a></li>
+                            <li><a href="{{ @BASE }}/issues?type_id={{ @type.id }}&amp;status=open">{{ isset(@dict[@type.name]) ? @dict[@type.name] : str_replace('_', ' ', @type.name) | esc }}</a></li>
                         </repeat>
                         <li role="presentation" class="divider"></li>
                         <li><a href="{{ @BASE }}/tag">{{ @dict.issue_tags }}</a></li>
                         <repeat group="{{ @nav.browse }}" value="{{ @navitem }}">
-                            <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title }}</a></li>
+                            <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title | esc }}</a></li>
                         </repeat>
                     </ul>
                 </li>
@@ -85,7 +85,7 @@
                     <a href="{{ @BASE }}/backlog" accesskey="s">{{ @dict.sprints }}</a>
                 </li>
                 <repeat group="{{ @nav.root }}" value="{{ @navitem }}">
-                    <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title }}</a></li>
+                    <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title | esc }}</a></li>
                 </repeat>
             </ul>
 
@@ -110,7 +110,7 @@
                         <check if="{{ @nav.user }}">
                             <li role="presentation" class="divider"></li>
                             <repeat group="{{ @nav.user }}" value="{{ @navitem }}">
-                                <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title }}</a></li>
+                                <li class="{{ @navitem.active ? 'active' : '' }}"><a href="{{ @BASE }}/{{ @navitem.href }}">{{ @navitem.title | esc }}</a></li>
                             </repeat>
                         </check>
                         <li role="presentation" class="divider"></li>

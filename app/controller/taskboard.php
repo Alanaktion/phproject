@@ -84,6 +84,13 @@ class Taskboard extends \Controller
         if (empty($params["filter"])) {
             $params["filter"] = "groups";
         }
+        if (
+            !in_array($params["filter"], ["all", "groups", "me"], true) && !ctype_digit($params["filter"])
+            || !empty($params["id"]) && !ctype_digit($params["id"])
+        ) {
+            $f3->error(404);
+            return;
+        }
 
         // Load the requested sprint
         if (!$sprint->id) {
@@ -401,7 +408,7 @@ class Taskboard extends \Controller
 
         $post = $f3->get("POST");
         $issue = new \Model\Issue();
-        $issue->load($post["taskId"]);
+        $issue->loadId($post["taskId"]);
         if (!$issue->id) {
             $f3->error(404);
             return;

@@ -87,6 +87,10 @@ if (
     }
 
     try {
+        if (strlen((string) ($post["user-password"] ?? "")) < 6) {
+            throw new InvalidArgumentException("An admin password of at least 6 characters is required.");
+        }
+
         // Connect to database
         if ($post['db-engine'] == 'sqlite') {
             touch($post["db-name"]);
@@ -118,7 +122,7 @@ if (
         $user->name = "Admin";
         $user->username = $post["user-username"] ?: "admin";
         $user->email = $post["user-email"];
-        ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($post["user-password"] ?: "admin");
+        ['salt' => $user->salt, 'hash' => $user->password] = $security->hash($post["user-password"]);
         $user->api_key = $security->salt_sha1();
         $user->save();
 
@@ -193,7 +197,7 @@ if (
         file_put_contents("config.php", $data);
 
         $f3->set("success", "Installation complete.");
-    } catch (PDOException $e) {
+    } catch (PDOException | InvalidArgumentException $e) {
         if (php_sapi_name() == 'cli') {
             echo $e->getMessage(), PHP_EOL;
             exit(2);

@@ -50,7 +50,7 @@
         <h3 class="pull-left issue-heading">
             <a href="{{ @BASE }}/issues/{{ @issue.id }}" class="nolink">{{ @issue.name | esc }}</a>
             <check if="{{ @issue.size_estimate }}">
-                - {{ @issue.size_estimate }}
+                - {{ @issue.size_estimate | esc }}
             </check>
             <small>#{{ @issue.id }}</small>
         </h3>
@@ -491,7 +491,7 @@ $(function() {
             if(!$('#watchers-list li').filter('[data-user-id=' + $select.val() + ']').length) {
                 $('<li />')
                     .attr('data-user-id', $select.val())
-                    .html('<a href="#" class="delete text-danger"><span class="fa fa-remove"></span></a>&ensp;' + $select.children('option:selected').text())
+                    .html('<a href="#" class="delete text-danger"><span class="fa fa-remove"></span></a>&ensp;').append(document.createTextNode($select.children('option:selected').text()))
                     .appendTo('#watchers-list');
 
                 $('#watchers-badge').text(parseInt($('#watchers-badge').text()) + 1);
@@ -635,7 +635,7 @@ $(function() {
             },
             container: 'body',
             placement: 'auto right',
-            content: '<b>' + $el.attr('data-name') + '</b><br>' + $el.attr('data-user') + '<br>' + $el.attr('data-date') + '<br>' +$el.attr('data-size')
+            content: '<b>' + $('<i>').text($el.attr('data-name')).html() + '</b><br>' + $('<i>').text($el.attr('data-user')).html() + '<br>' + $('<i>').text($el.attr('data-date')).html() + '<br>' +$('<i>').text($el.attr('data-size')).html()
         });
     });
 

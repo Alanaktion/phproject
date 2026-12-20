@@ -141,7 +141,7 @@ class Issues extends \Controller
         // Load type if a type_id was passed
         $type = new \Model\Issue\Type();
         if (!empty($args["type_id"])) {
-            $type->load($args["type_id"]);
+            $type->loadId($args["type_id"]);
             if ($type->id) {
                 $f3->set("title", $f3->get("dict.issues") . " - " . $f3->get("dict.by_type") . ": " . $type->name);
                 $f3->set("type", $type);
@@ -225,7 +225,7 @@ class Issues extends \Controller
         if (!empty($post["id"]) && is_array($post["id"])) {
             foreach ($post["id"] as $id) {
                 // Updating existing issue.
-                $issue->load($id);
+                $issue->loadId($id);
                 if ($issue->id) {
                     if (!$issue->allowAccess()) {
                         $f3->error(403);
@@ -252,7 +252,7 @@ class Issues extends \Controller
                             $issue->$i = $val;
                             if ($i == "status") {
                                 $status = new \Model\Issue\Status();
-                                $status->load($val);
+                                $status->loadId($val);
 
                                 // Toggle closed_date if issue has been closed/restored
                                 if ($status->closed) {
@@ -344,7 +344,9 @@ class Issues extends \Controller
         foreach ($issues as $row) {
             $cols = [];
             foreach (array_keys($fields) as $field) {
-                $cols[] = $row->get($field);
+                $val = (string) $row->get($field);
+                // Neutralize spreadsheet formulas (CSV injection)
+                $cols[] = preg_match('/^[=+\-@\t\r]/', $val) ? "'" . $val : $val;
             }
 
             fputcsv($fh, $cols);
@@ -380,7 +382,7 @@ class Issues extends \Controller
             $parent_id = $f3->get("PARAMS.parent");
             $parent = new \Model\Issue();
             $parent->load(["id = ?", $parent_id]);
-            if ($parent->id) {
+            if ($parent->id && $parent->allowAccess()) {
                 $f3->set("parent", $parent);
             }
         }
@@ -652,7 +654,7 @@ class Issues extends \Controller
         $issue = new \Model\Issue();
 
         // Load issue and return if not set
-        $issue->load($post["id"]);
+        $issue->loadId($post["id"]);
         if (!$issue->id) {
             return $issue;
         }
@@ -684,7 +686,7 @@ class Issues extends \Controller
 
                     if ($i == "status") {
                         $status = new \Model\Issue\Status();
-                        $status->load($val);
+                        $status->loadId($val);
 
                         // Toggle closed_date if issue has been closed/restored
                         if ($status->closed) {
@@ -714,6 +716,9 @@ class Issues extends \Controller
                 $issue->id,
             ]);
             foreach ($children as $child) {
+                if (!$child->allowAccess()) {
+                    continue;
+                }
                 $child->sprint_id = $newSprint;
                 $child->save(false);
             }
@@ -978,7 +983,8 @@ class Issues extends \Controller
         $dependency->load(["issue_id = ? AND dependency_id = ?", $issueId, $dependencyId]);
         $dependency->issue_id = $issueId;
         $dependency->dependency_id = $dependencyId;
-        $dependency->dependency_type = $f3->get("POST.type");
+        $type = $f3->get("POST.type");
+        $dependency->dependency_type = in_array($type, ["FS", "FF", "SS", "SF"], true) ? $type : "FS";
         $dependency->save();
     }
 
@@ -1231,7 +1237,7 @@ class Issues extends \Controller
         $post = $f3->get("POST");
 
         $issue = new \Model\Issue();
-        $issue->load($post["issue_id"]);
+        $issue->loadId($post["issue_id"]);
 
         if ($issue->id && !$issue->allowAccess()) {
             $f3->error(403);
@@ -1282,7 +1288,7 @@ class Issues extends \Controller
         $this->validateCsrf();
         $this->_requireAdmin();
         $comment = new \Model\Issue\Comment();
-        $comment->load($f3->get("POST.id"));
+        $comment->loadId($f3->get("POST.id"));
         $comment->delete();
         $this->_printJson(["id" => $f3->get("POST.id")] + $comment->cast());
     }
@@ -1302,14 +1308,14 @@ class Issues extends \Controller
         }
 
         $file = new \Model\Issue\File();
-        $file->load($f3->get("POST.id"));
+        $file->loadId($f3->get("POST.id"));
 
         if (!$file->id) {
             $f3->error(404);
             return;
         }
 
-        if (!$file->allowAccess()) {
+        if (!$file->allowAccess(null, true)) {
             $f3->error(403);
             return;
         }
@@ -1333,14 +1339,14 @@ class Issues extends \Controller
         }
 
         $file = new \Model\Issue\File();
-        $file->load($f3->get("POST.id"));
+        $file->loadId($f3->get("POST.id"));
 
         if (!$file->id) {
             $f3->error(404);
             return;
         }
 
-        if (!$file->allowAccess()) {
+        if (!$file->allowAccess(null, true)) {
             $f3->error(403);
             return;
         }

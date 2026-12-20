@@ -274,6 +274,7 @@ class View extends \Template
             'renderer' => [
                 'soft_break' => '<br>',
             ],
+            'max_nesting_level' => 64,
         ]);
         return $md->convert($str)->getContent();
     }

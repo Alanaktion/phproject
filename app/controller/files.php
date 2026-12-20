@@ -201,6 +201,11 @@ class Files extends \Controller
             $params["format"] = "jpeg";
         }
 
+        if ($params["size"] > 1024 || $params["size"] <= 0 || !in_array($params["format"], ["png", "jpeg", "gif", "webp"])) {
+            $f3->error(404);
+            return;
+        }
+
         $user = new \Model\User();
         $user->load($params["id"]);
 

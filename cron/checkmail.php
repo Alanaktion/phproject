@@ -77,7 +77,10 @@ if ($emails) {
 
             $issue = new \Model\Issue();
             if (isset($matches[1]) && ($matches[1] !== '' && $matches[1] !== '0')) {
-                $issue->load($matches[1]);
+                $issue->load(intval($matches[1]));
+                if ($issue->id && !$issue->allowAccess($user)) {
+                    $issue->reset();
+                }
             }
 
             // post a comment if replying to an issue
@@ -129,7 +132,7 @@ if ($emails) {
                         $watcher = new \Model\User();
                         $watcher->load(['email=? AND (deleted_date IS NULL OR deleted_date != ?)', $watcher_email, '0000-00-00 00:00:00']);
 
-                        if (!empty($watcher->id)) {
+                        if (!empty($watcher->id) && $issue->allowAccess($watcher)) {
                             $watching = new \Model\Issue\Watcher();
                             // Loads just in case the user is already a watcher
                             $watching->load(["issue_id = ? AND user_id = ?", $issue->id, $watcher->id]);
@@ -217,6 +220,12 @@ if ($emails) {
 
                         // Make a good name
                         $orig_name = preg_replace("/[^A-Z0-9._-]/i", "_", (string) $filename);
+                        if (
+                            strlen($attachment['attachment']) > $f3->get("files.maxsize")
+                            || ($f3->get("security.file_blacklist") && preg_match($f3->get("security.file_blacklist"), $orig_name))
+                        ) {
+                            continue;
+                        }
                         $filename = time() . "_" . $orig_name;
 
                         $i = 0;
@@ -233,8 +242,8 @@ if ($emails) {
                         $newfile->filename = $orig_name;
                         $newfile->disk_filename = $f3->get("UPLOADS") . $filename;
                         $newfile->disk_directory = $f3->get("UPLOADS");
-                        $newfile->filesize = $file['size'];
-                        $newfile->content_type = $file['type'];
+                        $newfile->filesize = strlen($attachment['attachment']);
+                        $newfile->content_type = "application/octet-stream";
                         $newfile->digest = md5($attachment['attachment']);
                         $newfile->created_date = date("Y-m-d H:i:s");
                         $newfile->save();

@@ -483,4 +483,22 @@ class ApiTest extends TestCase
 
         return null;
     }
+
+    public function testIssueCreateRejectsArrayIdsAsSql()
+    {
+        if (!$this->configured) {
+            return $this->markTestSkipped();
+        }
+
+        // An array filter would become a raw WHERE clause if passed through to load()
+        foreach (['type_id', 'parent_id', 'status', 'priority_id'] as $field) {
+            $response = json_decode($this->mock("POST /issues.json", [
+                'name' => 'SQLi probe',
+                $field => ['1=1'],
+            ], $this->apiHeaders()), true);
+            $this->assertSame(400, $response['status'] ?? null, $field);
+        }
+
+        return null;
+    }
 }
