@@ -2,12 +2,32 @@
 
 ## Supported Versions
 
-Since our team is small, and we don't update often, we only support the latest release of Phproject. It is highly recommended that you update whenever we release a new version, as it likely includes major bug fixes, and can impact the security of your site.
+Only the latest release of Phproject is supported. Please update whenever a new version is released, as releases frequently include security fixes.
+
+## Security Model and Scope
+
+Phproject is a single-tenant application for a trusted team. The security boundary is between your instance and the outside world, not between users of the same instance. Authenticated users are trusted, and administrators are fully trusted.
+
+Within that model, the following are treated as security issues:
+
+- Remote code execution, authentication bypass, or SQL injection
+- Disclosure of configuration, credentials, or other secrets
+- File upload flaws that allow executing uploaded code
+- Password storage, session handling, or password reset flaws
+- Stored XSS or CSRF that allows a lower-privilege user to act as an administrator
+
+The following are known, documented limitations, and are not treated as security issues:
+
+- **`security.restrict_access` is not an authorization boundary.** It is a best-effort visibility filter that hides issues unrelated to the current user in most listings. It was never fully implemented across every feature (search, exports, feeds, the API, notifications, and plugins may expose issue data to any authenticated user), and completing it is not planned. Do not use it to separate untrusted users or clients. If you need that separation, run a separate Phproject instance for each group that should not see the others' data.
+- Plugins run with the full privileges of the application, by design. Only install plugins you trust.
+- Public registration and demo mode expose your instance to untrusted users, which is outside the security model above. Enable them only if you understand and accept that risk.
+- Exploits requiring administrator access, physical access, or access to the server or database are generally out of scope.
+
+If you are unsure whether something is in scope, report it anyway and we will let you know.
 
 ## Reporting a Vulnerability
 
-If you find an issue with the security of Phproject, you may report the vulnerability on [GitHub](https://github.com/Alanaktion/phproject/security/advisories/new), or let me know personally via email at alan@phpizza.com. If emailing, I recommend encrypting your communication with [my PGP public key](https://keybase.io/alanaktion/pgp_keys.asc).
+Report vulnerabilities through [GitHub](https://github.com/Alanaktion/phproject/security/advisories/new), or by email to alanaktion+phproject@gmail.com.
+If emailing, encrypting your communication with [my PGP public key](https://keybase.io/alanaktion/pgp_keys.asc) is recommended.
 
-I'll do my best to get back to you within 48 hours, at least with an idea of when we can fix the issue. Major issues that involve significant changes to the application can take several weeks since no one works on this project full time, but we'll do what we can to fix things.
-
-If it's been more than a week and we haven't replied, or if we have replied but it's been a while and we haven't communicated or fixed the issue you found, let us know and we'll invite you to a private fork where we can collaborate on a fix.
+Phproject is maintained in spare time, so response times vary and no response-time guarantee is offered. In-scope critical issues are fixed and released as promptly as possible. Lower-severity issues may be batched into a later release. Reports that fall under the documented limitations above will be closed with a reference to this policy.
