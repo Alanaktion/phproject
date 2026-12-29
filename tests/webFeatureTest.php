@@ -504,7 +504,7 @@ class WebFeatureTest extends TestCase
         }
 
         try {
-            foreach (['' => 'phproject.sqlite', '--db-name=custom.db' => 'custom.db'] as $arg => $expected) {
+            foreach (['' => 'phproject.sqlite', '--db-name=custom.db' => 'custom.db', '--db-name=x.php' => 'x.php.sqlite'] as $arg => $expected) {
                 exec('cd ' . escapeshellarg($dir) . ' && ' . escapeshellarg(PHP_BINARY) . ' '
                     . escapeshellarg("{$root}/install.php") . ' --site-name=Test --site-url=http://localhost/'
                     . ' --admin-username=test --admin-email=test@example.com --admin-password=secret'
@@ -513,10 +513,11 @@ class WebFeatureTest extends TestCase
                 $this->assertSame($expected, (require "{$dir}/config.php")['db.name']);
                 $this->assertGreaterThan(0, filesize("{$dir}/{$expected}"));
                 $this->assertFileDoesNotExist("{$dir}/phproject");
+                $this->assertFileDoesNotExist("{$dir}/x.php");
                 unlink("{$dir}/config.php");
             }
         } finally {
-            foreach (['app', 'db', 'vendor', 'config.php', 'phproject', 'phproject.sqlite', 'custom.db'] as $name) {
+            foreach (['app', 'db', 'vendor', 'config.php', 'phproject', 'phproject.sqlite', 'custom.db', 'x.php', 'x.php.sqlite'] as $name) {
                 @unlink("{$dir}/{$name}");
             }
             foreach (['tmp/cache', 'tmp', 'log', ''] as $name) {
@@ -1477,6 +1478,86 @@ class WebFeatureTest extends TestCase
             }
             $alice->erase();
             $bob->erase();
+        }
+    }
+
+    public function testWebInstallerDoesNotReplaceConfiguration(): void
+    {
+        $root = dirname(__DIR__);
+        $dir = sys_get_temp_dir() . '/phproject-install-' . bin2hex(random_bytes(8));
+        mkdir($dir);
+        foreach (['app', 'db', 'vendor'] as $name) {
+            symlink("{$root}/{$name}", "{$dir}/{$name}");
+        }
+        copy("{$root}/install.php", "{$dir}/install.php");
+
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $address = stream_socket_get_name($socket, false);
+        fclose($socket);
+        $server = proc_open([PHP_BINARY, '-S', $address, '-t', $dir], [
+            ['file', '/dev/null', 'r'],
+            ['file', "{$dir}/server.log", 'w'],
+            ['file', "{$dir}/server.log", 'w'],
+        ], $pipes, $dir);
+        $waitFor = function (callable $check): void {
+            for ($i = 0; $i < 200 && !$check(); $i++) {
+                usleep(50000);
+            }
+            $this->assertTrue((bool) $check());
+        };
+        $request = null;
+        $post = function () use ($address, &$request): void {
+            $body = http_build_query([
+                'site-name' => 'Test',
+                'site-timezone' => 'Etc/UTC',
+                'site-public_registration' => 0,
+                'mail-from' => '',
+                'parser' => 'markdown',
+                'db-engine' => 'sqlite',
+                'db-name' => 'test.sqlite',
+                'user-username' => 'test',
+                'user-email' => 'test@example.com',
+                'user-password' => 'secret',
+            ]);
+            $request = stream_socket_client("tcp://{$address}");
+            stream_set_timeout($request, 30);
+            fwrite($request, "POST /install.php HTTP/1.0\r\nHost: {$address}\r\n"
+                . "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " . strlen($body) . "\r\n\r\n{$body}");
+        };
+
+        try {
+            $waitFor(fn(): bool => (bool) @stream_socket_client("tcp://{$address}"));
+
+            // Hold the first request at its first write, and finish another installation meanwhile
+            touch("{$dir}/test.sqlite", 1);
+            $db = new \PDO("sqlite:{$dir}/test.sqlite");
+            $db->exec('BEGIN EXCLUSIVE');
+            $post();
+            $waitFor(function () use ($dir): bool {
+                clearstatcache();
+                return filemtime("{$dir}/test.sqlite") > 1;
+            });
+            file_put_contents("{$dir}/config.php", '<?php return ["installed" => true];');
+            $db->exec('ROLLBACK');
+            $this->assertStringContainsString('Unable to write config.php', (string) stream_get_contents($request));
+            $this->assertSame(['installed' => true], require "{$dir}/config.php");
+
+            // A normal web installation still works
+            unlink("{$dir}/config.php");
+            unlink("{$dir}/test.sqlite");
+            $post();
+            $this->assertStringContainsString('Installation complete', (string) stream_get_contents($request));
+            $this->assertSame('test.sqlite', (require "{$dir}/config.php")['db.name']);
+        } finally {
+            proc_terminate($server);
+            proc_close($server);
+            foreach (['app', 'db', 'vendor', 'config.php', 'install.php', 'server.log', 'test.sqlite'] as $name) {
+                @unlink("{$dir}/{$name}");
+            }
+            array_map('unlink', glob("{$dir}/tmp/*.php") ?: []);
+            foreach (['tmp/cache', 'tmp', 'log', ''] as $name) {
+                @rmdir("{$dir}/{$name}");
+            }
         }
     }
 }

@@ -199,10 +199,15 @@ if (
         }
         $config['site.url'] = $post['site-url'] ?? ($f3->get('SCHEME') . '://' . $f3->get('HOST') . $f3->get('BASE') . '/');
         $data = "<?php\nreturn " . var_export($config, true) . ";\n";
-        file_put_contents("config.php", $data);
+        // Another web request may have finished the installation since the check above
+        $file = @fopen("config.php", php_sapi_name() == 'cli' ? "w" : "x");
+        if (!$file || fwrite($file, $data) !== strlen($data)) {
+            throw new RuntimeException("Unable to write config.php. It may already exist, or the directory may not be writable.");
+        }
+        fclose($file);
 
         $f3->set("success", "Installation complete.");
-    } catch (PDOException | InvalidArgumentException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         if (php_sapi_name() == 'cli') {
             echo $e->getMessage(), PHP_EOL;
             exit(2);
