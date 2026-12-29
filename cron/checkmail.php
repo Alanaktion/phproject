@@ -59,6 +59,11 @@ if ($emails) {
 
         if (!empty($user->id)) {
             $author = $user->id;
+            $rank = $user->rank;
+            if ($rank < \Model\User::RANK_CLIENT) {
+                $log->write(sprintf('Skipping message, sender is a guest - From: %s; Subject: %s', $from, $header->subject));
+                return;
+            }
 
             // find an owner from the recipients
             $owner = $author;
@@ -111,6 +116,9 @@ if ($emails) {
 
                     $notification = \Helper\Notification::instance();
                     $notification->issue_comment($issue->id, $comment->id);
+                } elseif ($rank < \Model\User::RANK_USER) {
+                    $log->write(sprintf('Skipping message, sender may not create issues - From: %s; Subject: %s', $from, $header->subject));
+                    return;
                 } else {
                     $issue->name = $header->subject ?: '(no subject)';
                     $issue->description = html_entity_decode(strip_tags($message));
@@ -124,7 +132,7 @@ if ($emails) {
 
             if (!empty($issue->id)) {
                 // add other recipients as watchers
-                if (!empty($header->cc) || (is_countable($header->to) ? count($header->to) : 0) > 1) {
+                if ($rank >= \Model\User::RANK_USER && (!empty($header->cc) || count($header->to) > 1)) {
                     $watchers = empty($header->cc) ? $header->to : array_merge($header->to, $header->cc);
                     foreach ($watchers as $more_people) {
                         $watcher_email = $more_people->mailbox . "@" . $more_people->host;

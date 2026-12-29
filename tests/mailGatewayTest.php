@@ -164,4 +164,42 @@ class MailGatewayTest extends TestCase
         $this->assertSame([], $this->column('SELECT text FROM issue_comment'));
         $this->assertSame(['a.txt'], $this->column('SELECT filename FROM issue_file'));
     }
+
+    #[\PHPUnit\Framework\Attributes\TestWith(['checkmail.php'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['checkmail2.php'])]
+    public function testSenderRankLimitsActions(string $script): void
+    {
+        $watchers = 'SELECT u.username FROM issue_watcher w JOIN user u ON u.id = w.user_id';
+        $comments = 'SELECT u.username FROM issue_comment c JOIN user u ON u.id = c.user_id ORDER BY c.id';
+
+        $this->receive($script, [
+            $this->message('guest', 'Guest issue', ['inbox'], ['user']),
+            $this->message('client', 'Client issue', ['inbox'], ['user']),
+            $this->message('user', 'User issue'),
+        ]);
+        $this->assertSame(['User issue'], $this->column('SELECT name FROM issue'));
+        $this->assertSame([], $this->column($watchers));
+
+        // Clients may comment, but not add watchers
+        $id = $this->column('SELECT id FROM issue')[0];
+        $this->receive($script, [
+            $this->message('guest', "[#{$id}] - User issue", ['inbox'], ['admin']),
+            $this->message('client', "[#{$id}] - User issue", ['inbox'], ['admin']),
+            $this->message('client', 'Re: User issue', ['inbox'], ['admin']),
+        ]);
+        $this->assertSame(['client', 'client'], $this->column($comments));
+        $this->assertSame([], $this->column($watchers));
+
+        $this->receive($script, [$this->message('user', "[#{$id}] - User issue", ['inbox'], ['admin'])]);
+        $this->assertSame(['client', 'client', 'user'], $this->column($comments));
+        $this->assertSame(['admin'], $this->column($watchers));
+        $this->assertSame(['User issue'], $this->column('SELECT name FROM issue'));
+    }
+
+    public function testDefaultUserCreatesIssuesWithAnyRank(): void
+    {
+        $id = (int) $this->column("SELECT id FROM user WHERE username = 'guest'")[0];
+        $this->receive('checkmail2.php', [$this->message('stranger', 'From a stranger')], ['default_user' => $id]);
+        $this->assertSame(['From a stranger'], $this->column('SELECT name FROM issue'));
+    }
 }

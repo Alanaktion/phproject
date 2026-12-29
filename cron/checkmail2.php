@@ -137,7 +137,15 @@ if ($emails === [] || $emails === false) {
     $from = $header->from[0]->mailbox . "@" . $header->from[0]->host;
     $from_user = new \Model\User();
     $from_user->load(['email = ? AND deleted_date IS NULL', $from]);
-    if (!$from_user->id) {
+    if ($from_user->id) {
+        $rank = $from_user->rank;
+        if ($rank < \Model\User::RANK_CLIENT) {
+            $log->write(sprintf('Skipping message, sender is a guest - From: %s; Subject: %s', $from, $header->subject));
+            return;
+        }
+    } else {
+        // The operator chose the default user for this, so its own rank does not matter
+        $rank = \Model\User::RANK_USER;
         if (isset($imap['default_user'])) {
             $from_user->load($imap['default_user']);
             $log->write(sprintf('No matching user, using default - From: %s; Subject: %s', $from, $header->subject));
@@ -186,6 +194,9 @@ if ($emails === [] || $emails === false) {
             ]);
             $log->write(sprintf("Added comment %s on issue #%s - %s", $comment->id, $issue->id, $issue->name));
         }
+    } elseif ($rank < \Model\User::RANK_USER) {
+        $log->write(sprintf('Skipping message, sender may not create issues - From: %s; Subject: %s', $from, $header->subject));
+        return;
     } else {
         $issue = \Model\Issue::create([
             'name' => $header->subject ?: '(no subject)',
@@ -199,7 +210,7 @@ if ($emails === [] || $emails === false) {
     }
 
     // Add other recipients as watchers
-    if (!empty($header->cc) || (is_countable($header->to) ? count($header->to) : 0) > 1) {
+    if ($rank >= \Model\User::RANK_USER && (!empty($header->cc) || count($header->to) > 1)) {
         $watchers = empty($header->cc) ? $header->to : array_merge($header->to, $header->cc);
         foreach ($watchers as $more_people) {
             $watcher_email = $more_people->mailbox . '@' . $more_people->host;
