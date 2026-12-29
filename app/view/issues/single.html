@@ -606,7 +606,10 @@ $(function() {
                         autoDownloadFontAwesome: false,
                         element: $('input[name="description"]')[0],
                         toolbar: ['bold', 'italic', 'heading', '|', 'quote', 'unordered-list', 'ordered-list', '|', 'link', 'image', '|', 'preview', 'guide'],
-                        forceSync: true
+                        forceSync: true,
+                        renderingConfig: {
+                            sanitizerFunction: (html) => DOMPurify.sanitize(html, { ALLOW_DATA_ATTR: false })
+                        }
                     });
                     mde.render();
                 }
