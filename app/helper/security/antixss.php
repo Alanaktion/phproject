@@ -1486,7 +1486,7 @@ final class AntiXss
             (
                 !str_contains($fullMatch, '=')
                 &&
-                !str_contains($fullMatch, ' ')
+                !preg_match('/\s/', $fullMatch)
                 &&
                 !str_contains($fullMatch, ':')
                 &&

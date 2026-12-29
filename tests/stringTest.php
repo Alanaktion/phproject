@@ -213,6 +213,12 @@ class StringTest extends TestCase
             );
         }
 
+        foreach (['svg', 'math', 'style', 'form'] as $tag) {
+            foreach (["\t", "\n", "\f", "\r", ' '] as $space) {
+                $this->assertStringNotContainsStringIgnoringCase("<{$tag}", $helper->cleanXss("<{$tag}{$space}>x"));
+            }
+        }
+
         $harmless = [
             '<a href="https://example.com/?a=1&amp;b=2" rel="nofollow" target="_blank">x</a>',
             '<a href="slack://x/y" class="btn">x</a> <a href="mailto:a@example.com">x</a> <a href="#fn1">1</a>',
