@@ -360,14 +360,7 @@ class Issues extends \Controller\Api
             return;
         }
 
-        $user = $f3->get("user_obj");
-        if (!$issue->allowAccess()) {
-            $f3->error(403);
-            return;
-        }
-
-        // Match the web delete permissions
-        if ($user->role != "admin" && $user->rank < \Model\User::RANK_MANAGER && $issue->author_id != $user->id) {
+        if (!$issue->allowAccess() || !$issue->allowDelete()) {
             $f3->error(403);
             return;
         }

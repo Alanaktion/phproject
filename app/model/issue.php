@@ -157,13 +157,15 @@ class Issue extends \Model
     }
 
     /**
-     * Delete a complete issue tree
+     * Delete a complete issue tree, keeping issues the user may not delete
      */
     protected function _deleteTree(): Issue
     {
         $children = $this->find(["parent_id = ?", $this->id]);
         foreach ($children as $child) {
-            $child->delete();
+            if ($child->allowDelete()) {
+                $child->delete();
+            }
         }
 
         return $this;
@@ -183,13 +185,15 @@ class Issue extends \Model
     }
 
     /**
-     * Restore a complete issue tree
+     * Restore a complete issue tree, except issues the user may not restore
      */
     protected function _restoreTree(): Issue
     {
         $children = $this->find(["parent_id = ? AND deleted_date IS NOT NULL", $this->id]);
         foreach ($children as $child) {
-            $child->restore();
+            if ($child->allowDelete()) {
+                $child->restore();
+            }
         }
 
         return $this;
@@ -645,6 +649,22 @@ class Issue extends \Model
             "author_id" => $this->author_id,
             "deleted_date" => $includeDeleted ? null : $this->deleted_date,
         ], $user);
+    }
+
+    /**
+     * Check if the current user may delete or restore the issue
+     *
+     * Code that runs without a user, e.g. a cron job, is not restricted.
+     */
+    public function allowDelete(): bool
+    {
+        $user = \Base::instance()->get("user_obj");
+        if (!$user instanceof \Model\User) {
+            return true;
+        }
+
+        return $this->allowAccess($user, true)
+            && ($user->role == "admin" || $user->rank >= \Model\User::RANK_MANAGER || $this->author_id == $user->id);
     }
 
     /**

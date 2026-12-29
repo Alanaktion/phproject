@@ -1133,4 +1133,61 @@ class WebFeatureTest extends TestCase
             $user->erase();
         }
     }
+
+    public function testDeleteAndRestoreSkipIssuesOfOthers(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $alice = $this->createUser('treealice', \Model\User::RANK_USER);
+        $bob = $this->createUser('treebob', \Model\User::RANK_USER);
+        $manager = $this->createUser('treemanager', \Model\User::RANK_MANAGER);
+        $create = fn(\Model\User $author, ?int $parent): int => (int) \Model\Issue::create([
+            'type_id' => 1,
+            'status' => 1,
+            'name' => 'Tree issue',
+            'description' => '',
+            'author_id' => $author->id,
+            'owner_id' => $author->id,
+            'parent_id' => $parent,
+        ], false)->id;
+        $root = $create($bob, null);
+        $own = $create($bob, $root);
+        $other = $create($alice, $root);
+        $grandchild = $create($alice, $other);
+        $ids = [$root, $own, $other, $grandchild];
+        $deleted = fn(): array => array_map(
+            fn(int $id): bool => (bool) (new \Model\Issue())->load($id)->deleted_date,
+            $ids
+        );
+
+        try {
+            // The author of the root only deletes and restores their own issues
+            $this->setLoggedInUser($bob);
+            $this->mock("POST /issues/delete/{$root}", ['csrf-token' => $this->csrfToken()]);
+            $this->assertSame([true, true, false, false], $deleted());
+            $this->mock("POST /issues/undelete/{$root}", ['csrf-token' => $this->csrfToken()]);
+            $this->assertSame([false, false, false, false], $deleted());
+
+            // Managers still delete and restore the complete tree
+            $this->setLoggedInUser($manager);
+            $this->mock("POST /issues/delete/{$root}", ['csrf-token' => $this->csrfToken()]);
+            $this->assertSame([true, true, true, true], $deleted());
+
+            $this->setLoggedInUser($bob);
+            $this->mock("POST /issues/undelete/{$root}", ['csrf-token' => $this->csrfToken()]);
+            $this->assertSame([false, false, true, true], $deleted());
+
+            $this->setLoggedInUser($manager);
+            $this->mock("POST /issues/undelete/{$root}", ['csrf-token' => $this->csrfToken()]);
+            $this->assertSame([false, false, false, false], $deleted());
+        } finally {
+            $f3->get('db.instance')->exec('DELETE FROM issue WHERE id IN (' . implode(',', array_reverse($ids)) . ')');
+            $alice->erase();
+            $bob->erase();
+            $manager->erase();
+        }
+    }
 }

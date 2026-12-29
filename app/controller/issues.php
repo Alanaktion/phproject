@@ -1179,13 +1179,7 @@ class Issues extends \Controller
             return;
         }
 
-        $user = $f3->get("user_obj");
-        if (!$issue->allowAccess($user, true)) {
-            $f3->error(403);
-            return;
-        }
-
-        if ($user->role == "admin" || $user->rank >= \Model\User::RANK_MANAGER || $issue->author_id == $user->id) {
+        if ($issue->allowDelete()) {
             $issue->delete();
             $f3->reroute("/issues/{$issue->id}");
         } else {
@@ -1210,13 +1204,7 @@ class Issues extends \Controller
             return;
         }
 
-        $user = $f3->get("user_obj");
-        if (!$issue->allowAccess($user, true)) {
-            $f3->error(403);
-            return;
-        }
-
-        if ($user->role == "admin" || $user->rank >= \Model\User::RANK_MANAGER || $issue->author_id == $user->id) {
+        if ($issue->allowDelete()) {
             $issue->restore();
             $f3->reroute("/issues/{$issue->id}");
         } else {
