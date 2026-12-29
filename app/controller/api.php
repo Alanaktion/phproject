@@ -68,6 +68,12 @@ abstract class Api extends \Controller
         $user->load(["api_key = ? AND deleted_date IS NULL", $key]);
 
         if ($key && $user->id && $user->api_key) {
+            // Match the minimum rank of _requireLogin()
+            if ($user->rank < \Model\User::RANK_CLIENT) {
+                $f3->error(403);
+                return false;
+            }
+
             $f3->set("user", $user->cast());
             $f3->set("user_obj", $user);
             return $user->id;

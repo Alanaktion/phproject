@@ -439,6 +439,38 @@ class ApiTest extends TestCase
         return null;
     }
 
+    public function testGuestApiKeyRejected()
+    {
+        if (!$this->configured) {
+            return $this->markTestSkipped();
+        }
+
+        $guest = $this->createRestrictedUser();
+        $issue = $this->createIssue(['name' => 'API guest issue', 'description' => 'Created by PHPUnit'])['issue'];
+        $routes = ['GET /issues.json', "GET /issues/{$issue['id']}.json", "POST /issues/{$issue['id']}/comments.json", 'GET /atom.xml'];
+
+        try {
+            foreach ([\Model\User::RANK_GUEST => true, \Model\User::RANK_CLIENT => false] as $rank => $rejected) {
+                $guest->rank = $rank;
+                $guest->save();
+                foreach ($routes as $route) {
+                    $response = json_decode((string) $this->mock(
+                        $route,
+                        ['key' => $guest->api_key, 'text' => 'Guest comment'],
+                        ['X-API-Key' => $guest->api_key]
+                    ), true);
+                    $this->assertSame($rejected, ($response['status'] ?? null) === 403, "{$route} as rank {$rank}");
+                }
+            }
+        } finally {
+            \Base::instance()->get('db.instance')->exec('DELETE FROM issue_comment WHERE issue_id = ?', $issue['id']);
+            (new \Model\Issue())->load($issue['id'])->erase();
+            $guest->erase();
+        }
+
+        return null;
+    }
+
     public function testDeletedUserApiKeyRejected()
     {
         if (!$this->configured) {

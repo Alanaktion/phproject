@@ -332,7 +332,7 @@ class Index extends \Controller
         if ($f3->get("GET.key")) {
             $user = new \Model\User();
             $user->load(["api_key = ? AND deleted_date IS NULL", $f3->get("GET.key")]);
-            if (!$user->id) {
+            if (!$user->id || $user->rank < \Model\User::RANK_CLIENT) {
                 $f3->error(403);
                 return;
             }
