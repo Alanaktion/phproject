@@ -506,7 +506,7 @@ $(function() {
     if(parseInt('{{ @issue.parent_id }}')) {
         $.get(BASE + '/issues/{{ @issue.parent_id }}/related?exclude={{ @issue.id }}', {}, function(data) {
             $('#related-sibling').empty().append(data.html);
-            $('#tab_related-sibling').html($('#tab_related-sibling').text() + '&ensp;<span class="badge">' + data.open +' / '+ data.total + '</span>');
+            $('#tab_related-sibling').append('&ensp;<span class="badge">' + data.open +' / '+ data.total + '</span>');
             $('#related-sibling table').stupidtable();
         }, 'json').fail(function() {
             $('#related-sibling').empty().append($('<p />').addClass('text-center text-danger').text('{{ addslashes(@dict.error.loading_related_issues) }}'));
@@ -514,7 +514,7 @@ $(function() {
     }
     $.get(BASE + '/issues/{{ @issue.id }}/related', {}, function(data) {
         $('#related-child').empty().append(data.html);
-        $('#tab_related-child').html($('#tab_related-child').text() + '&ensp;<span class="badge">' + data.open +' / '+ data.total + '</span>');
+        $('#tab_related-child').append('&ensp;<span class="badge">' + data.open +' / '+ data.total + '</span>');
         $('#related-child table').stupidtable();
     }, 'json').fail(function() {
         $('#related-child').empty().append($('<p />').addClass('text-center text-danger').text('{{ addslashes(@dict.error.loading_related_issues) }}'));
