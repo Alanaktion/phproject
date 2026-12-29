@@ -154,4 +154,11 @@ class StringTest extends TestCase
         $this->assertSame(['name' => 'x', 'lang' => 'en', 'flag' => true], $run('--name=x --flag'));
         $this->assertSame(['name' => 'x', 'lang' => 'de', 'flag' => false], $run('--name=x --lang=de'));
     }
+
+    public function testEscEncodesInvalidUtf8(): void
+    {
+        $helper = \Helper\View::instance();
+        $this->assertSame("\u{FFFD}&quot; onfocus=&quot;x", $helper->esc("\xFF\" onfocus=\"x"));
+        $this->assertSame("it's &lt;b&gt;", $helper->esc("it's <b>"));
+    }
 }

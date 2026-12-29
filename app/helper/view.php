@@ -28,6 +28,9 @@ class View extends \Template
 
     public function __construct()
     {
+        // Substitute invalid UTF-8, or encode() falls back to a filter that keeps quotes
+        \Base::instance()->set('BITMASK', ENT_COMPAT | ENT_SUBSTITUTE);
+
         // Register filters
         $this->filter('parseText', '$this->parseText');
         $this->filter('formatFilesize', '$this->formatFilesize');
