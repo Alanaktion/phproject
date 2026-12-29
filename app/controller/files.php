@@ -114,6 +114,13 @@ class Files extends \Controller
             return;
         }
 
+        // Show an icon for images that are too large to decode
+        if (!\Helper\File::canDecode($file->disk_filename)) {
+            header("Content-Type: image/svg+xml");
+            readfile("img/mime/96/_image.svg");
+            return;
+        }
+
         // Initialize thumbnail image
         $img = new \Image($file->disk_filename);
 
@@ -209,7 +216,7 @@ class Files extends \Controller
         $user = new \Model\User();
         $user->load($params["id"]);
 
-        if ($user->avatar_filename && is_file("uploads/avatars/" . $user->avatar_filename)) {
+        if ($user->avatar_filename && \Helper\File::canDecode("uploads/avatars/" . $user->avatar_filename)) {
             // Use local file
             $img = new \Image($user->avatar_filename, null, "uploads/avatars/");
             $img->resize($params["size"], $params["size"]);

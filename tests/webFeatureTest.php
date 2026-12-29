@@ -1317,4 +1317,73 @@ class WebFeatureTest extends TestCase
             $user->erase();
         }
     }
+
+    public function testLargeImagesAreNotDecoded(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $debug = $f3->get('DEBUG');
+        $user = $this->createUser('largeimage', \Model\User::RANK_CLIENT);
+        $issue = \Model\Issue::create([
+            'type_id' => 1,
+            'status' => 1,
+            'name' => 'Large image issue',
+            'description' => '',
+            'author_id' => $user->id,
+            'owner_id' => $user->id,
+        ], false);
+
+        ob_start();
+        imagepng(imagecreatetruecolor(20, 10));
+        $small = (string) ob_get_clean();
+        // Same image, with a width and height of 20000 in its header
+        $header = 'IHDR' . pack('NN', 20000, 20000) . substr($small, 24, 5);
+        $large = substr($small, 0, 12) . $header . pack('N', crc32($header)) . substr($small, 33);
+
+        $avatar = "test-{$user->id}.png";
+        $avatarDir = is_dir('uploads/avatars');
+        if (!$avatarDir) {
+            mkdir('uploads/avatars', 0777, true);
+        }
+
+        $file = new \Model\Issue\File();
+        $file->issue_id = $issue->id;
+        $file->user_id = $user->id;
+        $file->filename = 'image.png';
+        $file->disk_filename = "uploads/avatars/{$avatar}";
+        $file->disk_directory = 'uploads/avatars/';
+        $file->filesize = 1;
+        $file->content_type = 'image/png';
+        $file->digest = md5('');
+        $file->created_date = date('Y-m-d H:i:s');
+        $file->save();
+        $user->avatar_filename = $avatar;
+        $user->save();
+
+        try {
+            $f3->set('DEBUG', 2); // Skips the thumbnail cache
+            $this->setLoggedInUser($user);
+            foreach ([[$small, true], [$large, false], ['not an image', false]] as [$data, $decoded]) {
+                file_put_contents("uploads/avatars/{$avatar}", $data);
+
+                $thumb = (string) $this->mock("GET /files/thumb/96-{$file->id}.png");
+                $this->assertStringContainsString($decoded ? 'PNG' : '<svg', substr($thumb, 0, 500));
+
+                $this->mock("GET /avatar/96-{$user->id}.png");
+                $this->assertSame($decoded, $this->rerouted === null);
+            }
+        } finally {
+            $f3->set('DEBUG', $debug);
+            @unlink("uploads/avatars/{$avatar}");
+            if (!$avatarDir) {
+                @rmdir('uploads/avatars');
+            }
+            $file->erase();
+            $issue->erase();
+            $user->erase();
+        }
+    }
 }

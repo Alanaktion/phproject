@@ -35,6 +35,18 @@ class File extends \Image
         ],
     ];
 
+    /** Largest image to decode, as GD needs at least 4 bytes per pixel */
+    public const MAX_PIXELS = 64_000_000;
+
+    /**
+     * Check if an image file is small enough to decode, reading only its header
+     */
+    public static function canDecode(string $path): bool
+    {
+        $size = @getimagesize($path);
+        return $size && $size[0] > 0 && $size[1] > 0 && $size[0] * $size[1] <= self::MAX_PIXELS;
+    }
+
     /**
      * Get an icon name by MIME type
      *
