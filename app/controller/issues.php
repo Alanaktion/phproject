@@ -388,8 +388,8 @@ class Issues extends \Controller
         }
 
         $f3->set('owner_id', null);
-        if ($f3->get("GET.owner_id")) {
-            $f3->set("owner_id", $f3->get("GET.owner_id"));
+        if (is_numeric($f3->get("GET.owner_id"))) {
+            $f3->set("owner_id", (int) $f3->get("GET.owner_id"));
         }
 
         $status = new \Model\Issue\Status();

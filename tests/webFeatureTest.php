@@ -1034,4 +1034,31 @@ class WebFeatureTest extends TestCase
             $bob->erase();
         }
     }
+
+    public function testNewIssueOwnerIdIsNotRawSql(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->loadTestAdmin();
+        if (!$user) {
+            $this->markTestSkipped('Expected admin user test was not found.');
+        }
+
+        $this->setLoggedInUser($user);
+        $owner = $this->createUser('ownerprobe', \Model\User::RANK_USER);
+        $owner->delete();
+        try {
+            // Deleted owners are listed by name when they are preselected
+            $output = (string) $this->mock('GET /issues/new/1', ['owner_id' => $owner->id]);
+            $this->assertStringContainsString('ownerprobe', $output);
+
+            $output = (string) $this->mock('GET /issues/new/1', ['owner_id' => ["username = '{$owner->username}'"]]);
+            $this->assertStringContainsString('name="owner_id"', $output);
+            $this->assertStringNotContainsString('ownerprobe', $output);
+        } finally {
+            $owner->erase();
+        }
+    }
 }
