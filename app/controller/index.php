@@ -50,11 +50,7 @@ class Index extends \Controller
     {
         $to = $f3->get("GET.to");
         if ($f3->get("user.id")) {
-            if ($to && !str_contains($to, "://") && !str_starts_with($to, "//")) {
-                $f3->reroute($to);
-            } else {
-                $f3->reroute("/");
-            }
+            $this->_redirectAfterLogin($to);
         } else {
             if ($to) {
                 $f3->set("to", $to);
@@ -62,6 +58,19 @@ class Index extends \Controller
 
             $this->_render("index/login.html");
         }
+    }
+
+    /**
+     * Redirect to the page the user came from, if it is on this site
+     */
+    protected function _redirectAfterLogin(?string $to): void
+    {
+        if (!$to || str_contains($to, "://") || str_starts_with($to, "//")) {
+            $to = "/";
+        }
+
+        // reroute() replaces tokens like {@0} and *, which could turn a path into another host
+        \Base::instance()->reroute(strtr($to, ["@" => "%40", "*" => "%2A"]));
     }
 
     /**
@@ -98,11 +107,7 @@ class Index extends \Controller
             $session->setCurrent();
 
             if ($user->salt) {
-                if ($to && !str_contains($to, "://") && !str_starts_with($to, "//")) {
-                    $f3->reroute($to);
-                } else {
-                    $f3->reroute("/");
-                }
+                $this->_redirectAfterLogin($to);
             } else {
                 $f3->set("user", $user->cast());
                 $this->_render("index/reset_forced.html");

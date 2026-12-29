@@ -11,6 +11,7 @@ class WebFeatureTest extends TestCase
 
     protected bool $configured = false;
     protected int $initialOutputBufferLevel = 0;
+    protected ?string $rerouted = null;
 
     protected function setUp(): void
     {
@@ -84,7 +85,9 @@ class WebFeatureTest extends TestCase
         });
 
         // Prevent reroute() from calling die during tests
-        $f3->set('ONREROUTE', static function (): bool {
+        $this->rerouted = null;
+        $f3->set('ONREROUTE', function (string $url): bool {
+            $this->rerouted ??= $url;
             return true;
         });
 
@@ -1188,6 +1191,33 @@ class WebFeatureTest extends TestCase
             $alice->erase();
             $bob->erase();
             $manager->erase();
+        }
+    }
+
+    public function testLoginRedirectStaysOnSite(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->loadTestAdmin();
+        if (!$user) {
+            $this->markTestSkipped('Expected admin user test was not found.');
+        }
+
+        $this->setLoggedInUser($user);
+        $targets = [
+            '/{@0}.evil.example/' => '/{%400}.evil.example/',
+            '/@0.evil.example/' => '/%400.evil.example/',
+            '//evil.example/' => '/',
+            'https://evil.example/' => '/',
+            '/issues/5?q=a%20b&page=2#c1' => '/issues/5?q=a%20b&page=2#c1',
+            '/tag/a*b' => '/tag/a%2Ab',
+            '' => '/',
+        ];
+        foreach ($targets as $to => $expected) {
+            $this->mock('GET /login', ['to' => $to]);
+            $this->assertSame($expected, $this->rerouted, $to);
         }
     }
 }
