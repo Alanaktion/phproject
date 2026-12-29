@@ -491,6 +491,37 @@ class WebFeatureTest extends TestCase
         }
     }
 
+    public function testInstallerKeepsSqliteDatabasePrivate(): void
+    {
+        $root = dirname(__DIR__);
+        $dir = sys_get_temp_dir() . '/phproject-install-' . bin2hex(random_bytes(8));
+        mkdir($dir);
+        foreach (['app', 'db', 'vendor'] as $name) {
+            symlink("{$root}/{$name}", "{$dir}/{$name}");
+        }
+
+        try {
+            foreach (['' => 'phproject.sqlite', '--db-name=custom.db' => 'custom.db'] as $arg => $expected) {
+                exec('cd ' . escapeshellarg($dir) . ' && ' . escapeshellarg(PHP_BINARY) . ' '
+                    . escapeshellarg("{$root}/install.php") . ' --site-name=Test --site-url=http://localhost/'
+                    . ' --admin-username=test --admin-email=test@example.com --admin-password=secret'
+                    . " --db-engine=sqlite {$arg} 2>&1", $output, $status);
+                $this->assertSame(0, $status, implode("\n", $output));
+                $this->assertSame($expected, (require "{$dir}/config.php")['db.name']);
+                $this->assertGreaterThan(0, filesize("{$dir}/{$expected}"));
+                $this->assertFileDoesNotExist("{$dir}/phproject");
+                unlink("{$dir}/config.php");
+            }
+        } finally {
+            foreach (['app', 'db', 'vendor', 'config.php', 'phproject', 'phproject.sqlite', 'custom.db'] as $name) {
+                @unlink("{$dir}/{$name}");
+            }
+            foreach (['tmp/cache', 'tmp', 'log', ''] as $name) {
+                @rmdir("{$dir}/{$name}");
+            }
+        }
+    }
+
     public function testDatabaseUpdateUsesEngineSpecificMigration(): void
     {
         $f3 = \Base::instance();

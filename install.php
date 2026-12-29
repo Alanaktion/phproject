@@ -93,6 +93,11 @@ if (
 
         // Connect to database
         if ($post['db-engine'] == 'sqlite') {
+            // The web server only blocks access to files with these extensions
+            if (!preg_match('/\.(sqlite|sqlite3|db)$/D', (string) $post["db-name"])) {
+                $post["db-name"] .= ".sqlite";
+            }
+
             touch($post["db-name"]);
             $db = new \Helper\SQL("sqlite:" . $post["db-name"]);
         } else {
