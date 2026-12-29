@@ -161,4 +161,24 @@ class StringTest extends TestCase
         $this->assertSame("\u{FFFD}&quot; onfocus=&quot;x", $helper->esc("\xFF\" onfocus=\"x"));
         $this->assertSame("it's &lt;b&gt;", $helper->esc("it's <b>"));
     }
+
+    public function testErrorPagesEncodeMessage(): void
+    {
+        $f3 = \Base::instance();
+        $debug = $f3->get('DEBUG');
+        $f3->set('ERROR', ['code' => 405, 'status' => 'x', 'title' => 'x', 'text' => '<svg onload=x>', 'trace' => '<svg>']);
+        try {
+            foreach (['inline.html' => 2, '500.html' => 3] as $view => $level) {
+                $f3->set('DEBUG', $level);
+                ob_start();
+                include dirname(__DIR__) . '/app/view/error/' . $view;
+                $output = (string) ob_get_clean();
+                $this->assertStringContainsString('&lt;svg onload=x&gt;', $output, $view);
+                $this->assertStringNotContainsString('<svg', $output, $view);
+            }
+        } finally {
+            $f3->set('DEBUG', $debug);
+            $f3->clear('ERROR');
+        }
+    }
 }
