@@ -1455,6 +1455,10 @@ class Issues extends \Controller
             return;
         }
 
+        if (!$this->_limitUpload("attachment")) {
+            return;
+        }
+
         $web = \Web::instance();
 
         $f3->set("UPLOADS", "uploads/" . date("Y") . "/" . date("m") . "/");

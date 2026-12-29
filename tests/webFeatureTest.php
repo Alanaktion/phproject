@@ -1220,4 +1220,70 @@ class WebFeatureTest extends TestCase
             $this->assertSame($expected, $this->rerouted, $to);
         }
     }
+
+    public function testUploadsOnlyAcceptTheExpectedField(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->createUser('uploadfields', \Model\User::RANK_CLIENT);
+        $issue = \Model\Issue::create([
+            'type_id' => 1,
+            'status' => 1,
+            'name' => 'Upload fields issue',
+            'description' => '',
+            'author_id' => $user->id,
+            'owner_id' => $user->id,
+        ], false);
+        $tmp = tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($tmp, "GIF89a\x01\x00\x01\x00\x00\x00\x00;");
+        $upload = fn(string $name): array => [
+            'name' => $name,
+            'type' => 'image/gif',
+            'tmp_name' => $tmp,
+            'error' => 0,
+            'size' => filesize($tmp),
+        ];
+        $files = new \Model\Issue\File();
+
+        try {
+            $this->setLoggedInUser($user);
+            $post = ['csrf-token' => $this->csrfToken(), 'issue_id' => $issue->id];
+
+            $_FILES = ['x' => $upload('a.php'), 'attachment' => $upload('ok.gif'), 'y' => $upload('b.php')];
+            $this->mock('POST /issues/upload', $post);
+            $this->assertSame(['attachment'], array_keys($_FILES));
+            $names = array_column($files->find(['issue_id = ?', $issue->id]) ?: [], 'filename');
+            $this->assertSame(1, $files->count(['issue_id = ?', $issue->id]), implode(', ', $names));
+
+            $_FILES = ['x' => $upload('1-abcd.php'), 'avatar' => $upload('ok.gif')];
+            $this->mock('POST /user/avatar', $post);
+            $this->assertSame(['avatar'], array_keys($_FILES));
+
+            // Neither a missing field nor a list of files is accepted
+            $list = array_map(fn($value): array => [$value], $upload('c.php'));
+            foreach ([['x' => $upload('c.php')], ['attachment' => $list, 'avatar' => $list]] as $_FILES) {
+                foreach (['POST /issues/upload', 'POST /user/avatar'] as $route) {
+                    $response = json_decode((string) $this->mock($route, $post), true);
+                    $this->assertSame(400, $response['status'] ?? null, $route);
+                }
+            }
+            $this->assertSame(1, $files->count(['issue_id = ?', $issue->id]));
+
+            // A comment can be sent with the file input left empty
+            $_FILES = ['attachment' => ['name' => '', 'type' => '', 'tmp_name' => '', 'error' => 4, 'size' => 0]];
+            $this->mock('POST /issues/upload', $post + ['text' => 'No file']);
+            $comments = new \Model\Issue\Comment();
+            $this->assertSame(1, $comments->count(['issue_id = ? AND text = ?', $issue->id, 'No file']));
+        } finally {
+            $_FILES = [];
+            @unlink($tmp);
+            $db = \Base::instance()->get('db.instance');
+            $db->exec('DELETE FROM issue_comment WHERE issue_id = ?', $issue->id);
+            $db->exec('DELETE FROM issue_file WHERE issue_id = ?', $issue->id);
+            $issue->erase();
+            $user->erase();
+        }
+    }
 }

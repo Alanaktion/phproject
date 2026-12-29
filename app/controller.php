@@ -57,6 +57,23 @@ abstract class Controller
     }
 
     /**
+     * Limit the request to one uploaded file. Throws HTTP 400 if the field is missing.
+     *
+     * Web::receive() stores every uploaded file, so any other field would
+     * skip the checks made on the expected one.
+     */
+    protected function _limitUpload(string $field): bool
+    {
+        if (!is_string($_FILES[$field]["name"] ?? null)) {
+            \Base::instance()->error(400);
+            return false;
+        }
+
+        $_FILES = [$field => $_FILES[$field]];
+        return true;
+    }
+
+    /**
      * Render a view
      */
     protected function _render(string $file, string $mime = "text/html", ?array $hive = null, int $ttl = 0): void

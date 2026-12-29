@@ -243,6 +243,10 @@ class User extends \Controller
             return;
         }
 
+        if (!$this->_limitUpload("avatar")) {
+            return;
+        }
+
         $web = \Web::instance();
 
         $f3->set("UPLOADS", 'uploads/avatars/');
