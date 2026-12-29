@@ -100,6 +100,27 @@ abstract class Model extends \DB\SQL\Mapper
     }
 
     /**
+     * Build query string and arguments, refusing arrays as bound values.
+     * The mapper reads a nested array as the full argument list or as a
+     * [value, PDO type] pair, so request input could change how it is bound.
+     * @param  string       $fields
+     * @param  string|array $filter
+     * @return array
+     */
+    public function stringify($fields, $filter = null, ?array $options = null)
+    {
+        if (is_array($filter)) {
+            foreach (array_slice($filter, 1) as $value) {
+                if (is_array($value)) {
+                    throw new InvalidArgumentException("Filter values must not be arrays.");
+                }
+            }
+        }
+
+        return parent::stringify($fields, $filter, $options);
+    }
+
+    /**
      * Load by ID directly if a string is passed
      * @param  int|array  $filter
      * @param  int        $ttl

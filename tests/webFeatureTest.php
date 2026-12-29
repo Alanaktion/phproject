@@ -1061,4 +1061,45 @@ class WebFeatureTest extends TestCase
             $owner->erase();
         }
     }
+
+    public function testArrayCredentialsAreRejected(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $user = $this->createUser('arraycred', \Model\User::RANK_USER);
+        $user->api_key = \Helper\Security::instance()->salt_sha1();
+        $user->save();
+        $session = new \Model\Session((int) $user->id);
+        $originalCookie = $_COOKIE[\Model\Session::COOKIE_NAME] ?? null;
+
+        try {
+            $feed = (string) $this->mock('GET /atom.xml', ['key' => $user->api_key]);
+            $this->assertStringContainsString('<rss', $feed);
+
+            // A [value, PDO type] pair lets the client choose how the value is bound
+            $key = [[$user->api_key, \PDO::PARAM_STR]];
+            foreach (['GET /atom.xml', 'GET /user/me.json'] as $route) {
+                $f3->clear('user');
+                $f3->clear('user_obj');
+                $this->mock($route, ['key' => $key]);
+                $this->assertEmpty($f3->get('user.id'), $route);
+            }
+
+            $_COOKIE[\Model\Session::COOKIE_NAME] = [[$session->token, \PDO::PARAM_STR]];
+            $loaded = new \Model\Session();
+            try {
+                $loaded->loadCurrent();
+            } catch (\InvalidArgumentException) {
+                // Expected
+            }
+            $this->assertEmpty($loaded->user_id);
+        } finally {
+            $_COOKIE[\Model\Session::COOKIE_NAME] = $originalCookie;
+            $f3->get('db.instance')->exec('DELETE FROM session WHERE user_id = ?', $user->id);
+            $user->erase();
+        }
+    }
 }
