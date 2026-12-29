@@ -1,6 +1,8 @@
 # Threat model: Phproject
 <!-- threat-model-format: 1 -->
 
+Last reviewed: 2026-12-28
+
 ## System
 Phproject is a GPL-3.0 project management web application (issues, projects, sprints, taskboards, files, users, groups) built on Fat-Free Framework 3.9 for PHP 8.1+, backed by MySQL 8 or SQLite. It ships as a whole-repository web app operated by a single administrator per install (`install.php` creates the admin and config); cron scripts and plugins extend it. Deployment facts not shown by the repo: single-tenant install, exposed to the internet, fronted by Apache or nginx (see `.htaccess`, `nginx-example.conf`, `Dockerfile`), served over HTTPS.
 Defaults that decide reachability: `security.restrict_access` is off, and it is a best-effort display feature, not a strict authorization boundary: when on, it narrows issue listings and the handlers that call `allowAccess`, but search, exports, feeds, the API, notifications, and plugins may still expose issue data to any authenticated user (N2). `security.api_session_auth` is unset (off); `site.demo` is 0 (off; a user ID here logs every anonymous visitor in as that user); public registration is chosen at install and is on for a CLI install without `--disable-registration`.

@@ -3,3 +3,4 @@
 /config.php export-ignore
 /.github export-ignore
 /.vscode export-ignore
+/THREAT-MODEL.md export-ignore
