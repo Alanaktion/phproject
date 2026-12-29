@@ -1081,6 +1081,10 @@ class Issues extends \Controller
             $searchParams = ["parent_id = ? AND deleted_date IS NULL", $issue->id];
         }
 
+        if ($accessFilter = \Model\Issue::accessFilter()) {
+            $searchParams[0] .= " AND " . $accessFilter;
+        }
+
         $orderParams = ["order" => "status_closed, priority DESC, due_date"];
         $f3->set("issues", $issues->find($searchParams, $orderParams));
 

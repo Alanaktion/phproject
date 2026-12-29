@@ -1386,4 +1386,61 @@ class WebFeatureTest extends TestCase
             $user->erase();
         }
     }
+
+    /**
+     * Create a parent issue with a visible child, and a restricted child that has a visible child
+     *
+     * @return \Model\Issue[]
+     */
+    protected function createRestrictedTree(\Model\User $user, \Model\User $other): array
+    {
+        $issues = [];
+        foreach ([[$user, null], [$user, 0], [$other, 0], [$user, 2]] as $i => [$author, $parent]) {
+            $issues[] = \Model\Issue::create([
+                'type_id' => 1,
+                'status' => 1,
+                'priority' => 0,
+                'name' => ($author === $other ? 'SecretTree' : 'OpenTree') . $i,
+                'description' => '',
+                'author_id' => $author->id,
+                'owner_id' => $author->id,
+                'parent_id' => $parent === null ? null : $issues[$parent]->id,
+            ], false);
+        }
+
+        return $issues;
+    }
+
+    public function testRelatedIssuesRespectRestrictedAccess(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $originalRestrict = $f3->get('security.restrict_access');
+        $alice = $this->createUser('relatedalice', \Model\User::RANK_USER);
+        $bob = $this->createUser('relatedbob', \Model\User::RANK_CLIENT);
+        $issues = $this->createRestrictedTree($bob, $alice);
+
+        try {
+            $this->setLoggedInUser($bob);
+            \Registry::clear(\Helper\Dashboard::class);
+            foreach ([1 => 1, 0 => 2] as $restrict => $expected) {
+                $f3->set('security.restrict_access', $restrict);
+                $related = json_decode((string) $this->mock("GET /issues/{$issues[0]->id}/related"), true);
+                $this->assertSame([$expected, $expected], [$related['total'], $related['open']]);
+                $this->assertStringContainsString('OpenTree1', $related['html']);
+                $this->assertSame(!$restrict, str_contains($related['html'], 'SecretTree2'));
+            }
+        } finally {
+            $f3->set('security.restrict_access', $originalRestrict);
+            \Registry::clear(\Helper\Dashboard::class);
+            foreach (array_reverse($issues) as $issue) {
+                $issue->erase();
+            }
+            $alice->erase();
+            $bob->erase();
+        }
+    }
 }
