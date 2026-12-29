@@ -1443,4 +1443,40 @@ class WebFeatureTest extends TestCase
             $bob->erase();
         }
     }
+
+    public function testCopySkipsRestrictedIssues(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $f3 = \Base::instance();
+        $originalRestrict = $f3->get('security.restrict_access');
+        $alice = $this->createUser('copyalice', \Model\User::RANK_USER);
+        $bob = $this->createUser('copybob', \Model\User::RANK_USER);
+        $issues = $this->createRestrictedTree($bob, $alice);
+        $ids = implode(',', array_map(fn(\Model\Issue $issue): int => (int) $issue->id, $issues));
+        $db = $f3->get('db.instance');
+
+        try {
+            $this->setLoggedInUser($bob);
+            \Registry::clear(\Helper\Dashboard::class);
+            foreach ([1 => ['OpenTree0', 'OpenTree1'], 0 => ['OpenTree0', 'OpenTree1', 'OpenTree3', 'SecretTree2']] as $restrict => $expected) {
+                $f3->set('security.restrict_access', $restrict);
+                $this->mock("POST /issues/copy/{$issues[0]->id}", ['csrf-token' => $this->csrfToken()]);
+                $filter = "author_id = {$bob->id} AND id NOT IN ({$ids})";
+                $this->assertSame($expected, array_column($db->exec("SELECT name FROM issue WHERE {$filter} ORDER BY name"), 'name'));
+                $db->exec("UPDATE issue SET parent_id = NULL WHERE {$filter}");
+                $db->exec("DELETE FROM issue WHERE {$filter}");
+            }
+        } finally {
+            $f3->set('security.restrict_access', $originalRestrict);
+            \Registry::clear(\Helper\Dashboard::class);
+            foreach (array_reverse($issues) as $issue) {
+                $issue->erase();
+            }
+            $alice->erase();
+            $bob->erase();
+        }
+    }
 }

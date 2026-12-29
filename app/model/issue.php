@@ -490,7 +490,7 @@ class Issue extends \Model
         if (count($children) !== 0) {
             $f3 = \Base::instance();
             foreach ($children as $child) {
-                if (!$child->deleted_date) {
+                if (!$child->deleted_date && $child->allowAccess()) {
                     // Duplicate issue
                     $child->copyto("duplicating_issue");
                     $f3->clear("duplicating_issue.id");
