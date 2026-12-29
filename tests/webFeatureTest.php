@@ -1286,4 +1286,35 @@ class WebFeatureTest extends TestCase
             $user->erase();
         }
     }
+
+    public function testEmailChangeCancelsResetToken(): void
+    {
+        if (!$this->configured) {
+            $this->markTestSkipped();
+        }
+
+        $user = $this->createUser('resetemail', \Model\User::RANK_USER);
+        $session = new \Model\Session((int) $user->id);
+        $session->save();
+        $reload = fn(): \Model\User => (new \Model\User())->load($user->id);
+
+        try {
+            $token = $user->generateResetToken();
+            $user->save();
+
+            $user->name = 'Renamed';
+            $user->save();
+            $this->assertTrue($reload()->validateResetToken($token));
+
+            $user->email = 'new-' . $user->email;
+            $user->save();
+            $this->assertFalse($reload()->validateResetToken($token));
+
+            // Only a new password ends sessions
+            $this->assertSame(1, (new \Model\Session())->count(['user_id = ?', $user->id]));
+        } finally {
+            \Base::instance()->get('db.instance')->exec('DELETE FROM session WHERE user_id = ?', $user->id);
+            $user->erase();
+        }
+    }
 }

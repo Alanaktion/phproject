@@ -39,11 +39,13 @@ class User extends \Model
     /**
      * Save the user, revoking other sessions and reset tokens when the
      * password changes or the account is deleted
+     *
+     * A new email address also revokes reset tokens sent to the old one.
      */
     public function save()
     {
         $revoke = $this->id && ($this->changed("password") || ($this->changed("deleted_date") && $this->deleted_date));
-        if ($revoke) {
+        if ($revoke || ($this->id && $this->changed("email"))) {
             $this->reset_token = null;
         }
         $result = parent::save();
