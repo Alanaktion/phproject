@@ -167,6 +167,64 @@ class Security extends \Prefab
      */
     public function cleanXss(string $str): string
     {
-        return (new AntiXss())->xss_clean($str);
+        return $this->filterAttributes((new AntiXss())->xss_clean($str));
+    }
+
+    /**
+     * Remove event handlers, data attributes, and script URLs from HTML tags
+     *
+     * Data attributes are removed because Bootstrap and the datepicker act on
+     * them. Tags are split like browsers do, so \s is not used: it matches \v.
+     */
+    protected function filterAttributes(string $str): string
+    {
+        $ws = '[\t\n\f\r ]';
+        $attribute = "(?:{$ws}|/)*+([^\\t\\n\\f\\r />][^\\t\\n\\f\\r />=]*+)"
+            . "(?:{$ws}*+={$ws}*+(\"[^\"]*+\"|'[^']*+'|[^\\t\\n\\f\\r >]++)?+)?+";
+
+        return (string) preg_replace_callback(
+            "~(</?[a-z][^\\t\\n\\f\\r />]*+)((?:{$attribute})++)~i",
+            fn(array $tag): string => $tag[1] . preg_replace_callback(
+                "~{$attribute}~",
+                function (array $match): string {
+                    $value = $match[2] ?? '';
+                    // A name starting with = would become the value of the attribute before it
+                    if (preg_match('/^(?:on|data-|=)/i', $match[1])) {
+                        return ' ';
+                    }
+
+                    if (
+                        preg_match('/^(?:href|src|action|formaction|data|xlink:href)$/i', $match[1])
+                        && $this->isScriptUrl($value)
+                    ) {
+                        return ' ';
+                    }
+
+                    // A tag inside a value must not be seen as a real tag in any context
+                    return substr($match[0], 0, strlen($match[0]) - strlen($value))
+                        . str_replace(['<', '>'], ['&lt;', '&gt;'], $value);
+                },
+                $tag[2]
+            ),
+            $str
+        );
+    }
+
+    /**
+     * Check if a raw HTML attribute value is a URL that runs script
+     */
+    protected function isScriptUrl(string $value): bool
+    {
+        // Browsers accept numeric references without a semicolon, html_entity_decode() does not
+        $url = preg_replace_callback(
+            '/&#(?:x([0-9a-f]+)|([0-9]+));?/i',
+            fn(array $m): string => (string) mb_chr((int) ($m[1] !== '' ? hexdec($m[1]) : $m[2]), 'UTF-8'),
+            trim($value, '"\'')
+        );
+        $url = html_entity_decode((string) $url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // Browsers ignore whitespace and control characters around and inside the scheme
+        $url = preg_replace('/[\x00-\x20]+/', '', $url);
+        return (bool) preg_match('/^(?:javascript|vbscript):/i', (string) $url);
     }
 }

@@ -181,4 +181,46 @@ class StringTest extends TestCase
             $f3->clear('ERROR');
         }
     }
+
+    public function testCleanXssRemovesActiveAttributes(): void
+    {
+        $helper = \Helper\Security::instance();
+        $hostile = [
+            // Encoded script URLs
+            '<a href="&#106;avascript:import(1)">x</a>',
+            '<a href="&#x6a;avascript&#58;foo()">x</a>',
+            '<a href="&#106avascript:foo()">x</a>',
+            '<a href="java&Tab;script&colon;foo()">x</a>',
+            "<a href=' &#1;&#106;avascript:foo()'>x</a>",
+            '<a href=&#106;avascript:foo()>x</a>',
+            // Event handlers that are not on the AntiXss list
+            '<slot onslotchange="foo()"></slot>',
+            '<p title="a"onbeforematch=foo()>',
+            '<p/onbeforematch=foo()>',
+            // Attributes that Bootstrap and the datepicker act on
+            '<a data-toggle="modal" data-target="#modal-copy" href="https://example.com">x</a>',
+            '<div data-provide="datepicker-inline" data-date-templates="{}"></div>',
+            // Input that a browser splits into tags and attributes differently
+            "<p title=\x0B\"x onbeforematch=foo() a=\">x</p>",
+            '<xmp><p title="</xmp><img onbeforematch=foo()>">',
+            '<a href onx="1"="&#106;avascript:foo()">x</a>',
+        ];
+        foreach ($hostile as $html) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/<[^>]*(?:\son\w|data-|avascript)/i',
+                $helper->cleanXss($html),
+                $html
+            );
+        }
+
+        $harmless = [
+            '<a href="https://example.com/?a=1&amp;b=2" rel="nofollow" target="_blank">x</a>',
+            '<a href="slack://x/y" class="btn">x</a> <a href="mailto:a@example.com">x</a> <a href="#fn1">1</a>',
+            '<img src="data:image/png;base64,AAAA" width=10 alt=\'x\' /><br/>',
+            '<td align="center">1 &lt; 2 on = off</td>',
+        ];
+        foreach ($harmless as $html) {
+            $this->assertSame($html, $helper->cleanXss($html));
+        }
+    }
 }
