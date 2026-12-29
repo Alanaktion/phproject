@@ -24,9 +24,9 @@ $emails = imap_search($inbox, 'ALL UNSEEN');
 if ($emails) {
     // for every email...
     $reg_email = "/([_a-z0-9-]+(\.[_a-z0-9-]+)*@[a-z0-9-]+(\.[a-z0-9-]+)*(\.[a-z]{2,3}))/i";
-    foreach ($emails as $email_number) {
+    \Helper\MailGateway::process($inbox, $emails, $log, function (int $email_number) use ($f3, $inbox, $log): void {
         // get the to and from and strip stuff from the body
-        $header = imap_headerinfo($inbox, $email_number);
+        $header = \Helper\MailGateway::header($inbox, $email_number);
         $text = imap_fetchbody($inbox, $email_number, 2, FT_INTERNAL);
 
         // Ensure we get a message body on weird senders
@@ -61,6 +61,7 @@ if ($emails) {
             $author = $user->id;
 
             // find an owner from the recipients
+            $owner = $author;
             foreach ($header->to as $owner_email) {
                 $user->reset();
                 $to = $owner_email->mailbox . "@" . $owner_email->host ;
@@ -68,8 +69,6 @@ if ($emails) {
                 if (!empty($user->id)) {
                     $owner = $user->id;
                     break;
-                } else {
-                    $owner = $author;
                 }
             }
 
@@ -113,7 +112,7 @@ if ($emails) {
                     $notification = \Helper\Notification::instance();
                     $notification->issue_comment($issue->id, $comment->id);
                 } else {
-                    $issue->name = $header->subject;
+                    $issue->name = $header->subject ?: '(no subject)';
                     $issue->description = html_entity_decode(strip_tags($message));
                     $issue->author_id = $author;
                     $issue->owner_id = $owner;
@@ -255,7 +254,7 @@ if ($emails) {
                 }
             }
         }
-    }
+    });
 }
 
 // close the connection

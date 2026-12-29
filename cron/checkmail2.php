@@ -20,8 +20,8 @@ if ($emails === [] || $emails === false) {
     return;
 }
 
-foreach ($emails as $msg_number) {
-    $header = imap_headerinfo($inbox, $msg_number);
+\Helper\MailGateway::process($inbox, $emails, $log, function (int $msg_number) use ($f3, $inbox, $imap, $log): void {
+    $header = \Helper\MailGateway::header($inbox, $msg_number);
     $structure = imap_fetchstructure($inbox, $msg_number);
 
     $text = "";
@@ -104,7 +104,7 @@ foreach ($emails as $msg_number) {
                 $attachments[] = [
                     'part_number' => $part_number,
                     'filename' => $filename,
-                    'size' => $part->bytes,
+                    'size' => $part->bytes ?? 0,
                     'encoding' => $part->encoding,
                 ];
             }
@@ -112,15 +112,15 @@ foreach ($emails as $msg_number) {
     }
 
     if ($text === '') {
-        continue;
+        return;
     }
 
     if ($text === '0') {
-        continue;
+        return;
     }
 
     if ($text === false) {
-        continue;
+        return;
     }
 
     // Truncate text to prevent long chains from being included
@@ -143,7 +143,7 @@ foreach ($emails as $msg_number) {
             $log->write(sprintf('No matching user, using default - From: %s; Subject: %s', $from, $header->subject));
         } else {
             $log->write(sprintf('Skipping message, no matching user - From: %s; Subject: %s', $from, $header->subject));
-            continue;
+            return;
         }
     }
 
@@ -172,7 +172,9 @@ foreach ($emails as $msg_number) {
 
     if (!$issue->id) {
         $subject = trim(preg_replace("/^((Re|Fwd?):\s)*/i", "", $header->subject));
-        $issue->load(['name=? AND deleted_date IS NULL AND closed_date IS NULL', $subject]);
+        if ($subject !== '') {
+            $issue->load(['name=? AND deleted_date IS NULL AND closed_date IS NULL', $subject]);
+        }
     }
 
     if ($issue->id) {
@@ -186,7 +188,7 @@ foreach ($emails as $msg_number) {
         }
     } else {
         $issue = \Model\Issue::create([
-            'name' => $header->subject,
+            'name' => $header->subject ?: '(no subject)',
             'description' => $text,
             'author_id' => $from_user->id,
             'owner_id' => $owner,
@@ -257,6 +259,6 @@ foreach ($emails as $msg_number) {
 
         $log->write(sprintf("Saved file %s on issue #%s - %s", $file->id, $issue->id, $issue->name));
     }
-}
+});
 
 imap_close($inbox);
