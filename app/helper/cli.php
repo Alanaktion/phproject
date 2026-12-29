@@ -45,7 +45,12 @@ class Cli extends \Prefab
         $result = [];
         foreach ($keys as $o) {
             $key = rtrim($o, ':');
-            $result[$key] = $data[$key] ?? $options[$o];
+            if (str_contains((string) $o, ':')) {
+                $result[$key] = $data[$key] ?? $options[$o];
+            } else {
+                // getopt() reports a flag that is present as false
+                $result[$key] = array_key_exists($key, $data);
+            }
         }
 
         return $result;

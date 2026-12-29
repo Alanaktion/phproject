@@ -140,4 +140,18 @@ class StringTest extends TestCase
         $f3->set('LANGUAGE', 'ja');
         $this->assertEquals('2024/01/15', $helper->formatShortDate($timestamp));
     }
+
+    public function testCliFlagIsTrueOnlyWhenPresent(): void
+    {
+        // getopt() reads the real process arguments, so this needs its own process
+        $code = 'require "vendor/autoload.php"; require "app/helper/cli.php";'
+            . 'echo json_encode(\Helper\Cli::instance()->parseOptions(["name:" => null, "lang::" => "en", "flag" => false]));';
+        $run = static fn(string $args): ?array => json_decode((string) shell_exec(
+            'cd ' . escapeshellarg(dirname(__DIR__)) . ' && ' . escapeshellarg(PHP_BINARY)
+            . ' -r ' . escapeshellarg($code) . ' -- ' . $args
+        ), true);
+
+        $this->assertSame(['name' => 'x', 'lang' => 'en', 'flag' => true], $run('--name=x --flag'));
+        $this->assertSame(['name' => 'x', 'lang' => 'de', 'flag' => false], $run('--name=x --lang=de'));
+    }
 }
